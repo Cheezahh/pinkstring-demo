@@ -1,0 +1,4 @@
+.env
+.playwright-mcp/
+# personal notes, kept out of this public repo
+PROMPTING.md

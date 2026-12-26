@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pinkstring pre-orders</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="description" content="A clickable demo of a pre-order book for bakeries: pickups, new orders and the bake list, filled with made-up orders.">
+<meta property="og:title" content="Pre-order book for bakeries: a demo you can click">
+<meta property="og:description" content="A clickable demo of a pre-order book for bakeries: pickups, new orders and the bake list, filled with made-up orders.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cheezahh.github.io/pinkstring-demo/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='5' width='14' height='10' rx='1' fill='%23f7a8ba' stroke='%232a121f'/%3E%3Cpath d='M8 5v10M1 9.5h14' stroke='%23a30f28' stroke-width='2'/%3E%3Cpath d='M8 5C6 0 2 3 5 4.500L8 5l3-.5C14 3 10 0 8 5' fill='none' stroke='%23a30f28' stroke-width='1.500'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:light;
+  --field:#f7c1cc; --card:#ffffff; --ink:#2a121f; --muted:#5c3b4c; --line:#e3c9d1;
+  --soft:#fdeef1; --red:#a30f28; --redfill:#a30f28; --onink:#ffffff;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --field:#451a2e; --card:#210e18; --ink:#fcebf0; --muted:#dab8c6; --line:#6a3b50;
+    --soft:#35182a; --red:#ff97a3; --redfill:#c11f3b; --onink:#210e18;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --field:#451a2e; --card:#210e18; --ink:#fcebf0; --muted:#dab8c6; --line:#6a3b50;
+  --soft:#35182a; --red:#ff97a3; --redfill:#c11f3b; --onink:#210e18;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--field);color:var(--ink);font:16px/1.45 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;overflow-wrap:break-word}
+h1,h2,h3,.big{font-family:Gabarito,"Trebuchet MS",system-ui,sans-serif;line-height:1.15}
+h1{font-size:28px;margin:4px 0 8px}
+h2{font-size:21px;margin:24px 0 10px}
+h3{font-size:18px}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:8px 14px;border:1.5px solid var(--ink);border-radius:12px;background:var(--card);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;text-align:center;line-height:1.2}
+button[aria-pressed="true"]{background:var(--ink);color:var(--onink)}
+.primary{background:var(--redfill);border-color:var(--redfill);color:#fff}
+.link{border:0;background:none;text-decoration:underline;padding:8px 4px;text-align:left;justify-content:flex-start}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+input,select,textarea{width:100%;min-height:48px;padding:10px 12px;border:1.5px solid var(--muted);border-radius:12px;background:var(--card);font-size:16px}
+textarea{min-height:76px;resize:vertical}
+[aria-invalid="true"]{border:2.5px solid var(--red)}
+label,.label{display:block;font-weight:600;margin:16px 0 6px}
+svg{flex:none}
+
+.demo{background:var(--card);padding:calc(6px + env(safe-area-inset-top)) 16px 6px;font-size:13px;font-weight:600;text-align:center}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px 8px}
+header .name{font:800 22px/1.1 Gabarito,"Trebuchet MS",system-ui,sans-serif}
+header .now{font-size:14px;color:var(--muted)}
+main{padding:8px 16px 0;max-width:720px;margin:0 auto}
+footer{max-width:720px;margin:32px auto 0;padding:0 16px calc(150px + env(safe-area-inset-bottom));font-size:13px;color:var(--muted)}
+footer button{margin-top:10px;font-size:15px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;min-height:58px;font-size:13px;font-weight:600;text-decoration:none;color:var(--muted)}
+nav a[aria-current="page"]{color:var(--ink);background:var(--soft);font-weight:700}
+
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.muted{color:var(--muted)}
+.todaydate{display:none}
+.small{font-size:14px}
+.attention{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.attention button[data-kind="late"]:not([aria-pressed="true"]){background:var(--redfill);border-color:var(--redfill);color:#fff}
+
+.ticket{position:relative;background:var(--card);border-radius:18px;padding:14px 16px 16px;margin-bottom:12px;box-shadow:0 2px 0 rgba(42,18,31,.14)}
+.ticket::after{content:"";position:absolute;top:14px;right:14px;width:14px;height:14px;border-radius:50%;background:var(--field);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+.open{display:block;width:100%;border:0;background:none;padding:0 24px 0 0;text-align:left;font-weight:400;border-radius:8px}
+.open .time{display:block;font-size:32px;font-weight:800}
+.open .who{display:block;font-size:19px;font-weight:700;margin-top:6px}
+.open .what{display:block;margin-top:2px}
+.open .date{display:block;font-size:14px;color:var(--muted)}
+.said{margin-top:6px;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.badge{font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--soft)}
+.badge.alert{color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red);background:none}
+.badge.late{background:var(--redfill);color:#fff;box-shadow:none}
+.note{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--soft);font-weight:600}
+.tel{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.acts button{min-height:52px;flex-direction:column;gap:0;padding:6px 4px}
+.acts small{font-size:13px;font-weight:500}
+.latebox{margin-top:12px;border-top:1.5px dashed var(--line);padding-top:10px}
+.latebox p{color:var(--red);font-weight:700;margin-bottom:8px}
+.latebox .row>*{min-height:48px;flex:1 1 auto}
+
+.group>button{width:100%;justify-content:space-between;margin:8px 0 12px}
+.empty{background:var(--card);border-radius:18px;padding:22px 18px;text-align:center}
+.empty button{margin-top:12px}
+
+.panelcard{background:var(--card);border-radius:18px;padding:4px 16px 18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{flex:1 0 72px;flex-direction:column;gap:0}
+.chips small{font-size:13px;font-weight:500}
+.chips[aria-label="Baking day"] button{flex-basis:56px;padding:6px 2px}
+.products{margin-top:4px}
+.product{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.product .n{flex:1;min-width:0}
+.product b{display:block;font-weight:600}
+.product span{font-size:14px;color:var(--muted)}
+.product button{width:44px;padding:0;font-size:24px}
+.product output{width:30px;text-align:center;font-weight:700;font-size:18px}
+.oneoff{display:grid;grid-template-columns:1fr 96px;gap:8px}
+.total{display:flex;justify-content:space-between;font-size:20px;font-weight:800;margin-top:12px}
+.sentence{font:800 24px/1.25 Gabarito,"Trebuchet MS",system-ui,sans-serif;margin-top:14px;padding:14px;border-radius:14px;background:var(--soft)}
+.err{color:var(--red);font-weight:700;margin-top:6px}
+.warn{margin-top:16px;border:2px solid var(--red);border-radius:14px;padding:14px}
+.warn p{font-weight:700;margin-bottom:10px}
+.savebtn{width:100%;margin-top:20px;min-height:54px;font-size:18px}
+
+.cat{margin:18px 0 6px;font-size:18px}
+.line>.cakebody{display:block;padding:0 14px 12px}
+.line{background:var(--card);border-radius:16px;margin-bottom:8px;overflow:hidden}
+.line>div{display:flex;align-items:stretch}
+.line .sum{flex:1;border:0;background:none;justify-content:flex-start;gap:12px;text-align:left;padding:10px 14px;min-height:64px}
+.line .big{font-size:40px;font-weight:800;min-width:56px}
+.line .tick{border:0;border-left:1.5px dashed var(--line);border-radius:0;background:none;min-width:76px;flex-direction:column;gap:2px;font-size:13px}
+.line .tick[aria-pressed="true"]{background:var(--ink);color:var(--onink)}
+.line.done .sum{text-decoration:line-through;color:var(--muted)}
+.line ul{list-style:none;padding:0 14px 8px}
+.line li button{width:100%}
+.cake{background:var(--card);border-radius:18px;padding:16px;margin-bottom:10px}
+.writing{font:700 24px/1.25 Gabarito,"Trebuchet MS",system-ui,sans-serif;margin:8px 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}
+dt{color:var(--muted)}
+dd{font-weight:600;min-width:0}
+
+#search{margin-bottom:8px}
+
+dialog{position:fixed;inset:auto 0 0 0;width:100%;max-width:640px;max-height:92vh;max-height:92dvh;margin:auto auto 0;border:0;border-radius:22px 22px 0 0;background:var(--card);color:var(--ink);padding:0;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(30,8,18,.55)}
+#sheetbody{padding:12px 16px calc(28px + env(safe-area-inset-bottom))}
+.sheethead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.bubble{background:var(--soft);border-radius:4px 18px 18px 18px;padding:12px 14px;margin-top:6px}
+.became{text-align:center;font-weight:700;margin:10px 0 0}
+ol.history{list-style:none}
+ol.history li{padding:6px 0;border-bottom:1px solid var(--line)}
+.slip{background:#fff;color:#000;border:2px dashed #000;border-radius:4px;padding:16px;margin-top:12px}
+.slip dt{color:#000}
+.slip .big{font-size:26px;font-weight:800}
+.placeholder{display:none}
+
+.toast{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:9;max-width:520px;margin:0 auto;display:none;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:var(--onink);border-radius:14px;padding:8px 8px 8px 16px;font-weight:600}
+.toast.on{display:flex}
+.toast button{background:var(--card);color:var(--ink);border-color:var(--card)}
+dialog .toast{position:sticky;bottom:10px;margin:0 12px 10px}
+
+@media (min-width:900px){
+  nav{top:0;right:auto;width:200px;display:flex;flex-direction:column;justify-content:flex-start;gap:4px;border:0;background:var(--field);border-right:1.5px solid var(--ink);padding:100px 12px 12px}
+  nav a{flex-direction:row;gap:10px;justify-content:flex-start;padding:10px 14px;border-radius:12px;font-size:16px;color:var(--ink)}
+  nav a[aria-current="page"]{background:var(--card)}
+  header{position:absolute;top:0;left:0;width:200px;z-index:6;padding:20px 12px}
+  header .name{font-size:19px}
+  header .now{display:none}
+  body{padding-left:200px}
+  main{padding-top:24px;max-width:760px}
+  .todaydate{display:block}
+  footer{padding-bottom:40px;max-width:760px}
+  .toast{bottom:20px;left:212px}
+  dialog{inset:0 0 0 auto;margin:0;width:440px;height:100%;max-height:100%;border-radius:0}
+}
+@media (min-width:1100px){
+  body{padding-right:440px}
+  dialog{border-left:1.5px solid var(--line);z-index:4}
+  .toast{right:452px}
+  .placeholder{display:flex;position:fixed;top:0;bottom:0;right:0;width:440px;align-items:center;justify-content:center;text-align:center;padding:40px;border-left:1.5px dashed var(--ink)}
+}
+@media (prefers-reduced-motion:no-preference){
+  dialog[open]{animation:up .18s ease-out}
+  @keyframes up{from{transform:translateY(24px);opacity:.4}}
+}
+</style>
+</head>
+<body>
+<p class="demo">Demo with made-up orders. Nothing you type is saved or sent.</p>
+<header>
+  <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+    <path d="M7 19h34v22a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="#fff" stroke="#2a121f" stroke-width="2"/>
+    <path d="M5 14h38v7H5z" fill="#fde4ea" stroke="#2a121f" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M24 14v30M7 31h34" stroke="#a30f28" stroke-width="2.5" fill="none"/>
+    <path d="M24 13C17 2 9 9 16 12c2 1 5 1 8 1 3 0 6 0 8-1 7-3-1-10-8 1m0 0-5 7m5-7 5 7" stroke="#a30f28" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  </svg>
+  <div><div class="name" id="shopname"></div><div class="now" id="now"></div></div>
+</header>
+<nav aria-label="Main">
+  <a href="#today"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today</a>
+  <a href="#new"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>New order</a>
+  <a href="#bake"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a4 4 0 0 1 2-7.500h12a4 4 0 0 1 2 7.500v9H4z"/><path d="M9 9v4M15 9v4"/></svg>Bake list</a>
+  <a href="#orders"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M3.500 6h.01M3.500 12h.01M3.500 18h.01"/></svg>All orders</a>
+</nav>
+<main id="main" tabindex="-1"></main>
+<footer>
+  <p id="foot"></p>
+  <button data-act="restart">Start the demo again</button>
+</footer>
+<div class="placeholder" aria-hidden="true">Tap an order to see the message it came from, the clean order, its history and the box slip.</div>
+<dialog id="sheet" aria-labelledby="sheettitle"><div id="sheetbody"></div><div class="toast" id="toast2" role="status" aria-live="polite"></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ---------- change these to fit a shop ---------- */
+const SHOP = 'Pinkstring Bakery';
+const STAFF = 'Maya';
+const NOW = '10:40';          // demo clock
+const CLOSED = 2;             // Tuesday (0 = Sunday)
+const PRODUCTS = [            // price in cents
+  {id:'bc', name:'Butter croissant', one:'butter croissant', many:'butter croissants', price:425, cat:'Croissants'},
+  {id:'ac', name:'Almond croissant', one:'almond croissant', many:'almond croissants', price:550, cat:'Croissants'},
+  {id:'ch', name:'Challah', one:'challah', many:'challah', price:900, cat:'Bread'},
+  {id:'sd', name:'Sourdough', one:'sourdough', many:'sourdough', price:850, cat:'Bread'},
+  {id:'cb', name:'Cinnamon buns, box of 6', one:'box of 6 cinnamon buns', many:'boxes of 6 cinnamon buns', price:2400, cat:'Buns and cookies'},
+  {id:'ck', name:'Cookies, dozen', one:'dozen cookies', many:'dozen cookies', price:3000, cat:'Buns and cookies'},
+  {id:'lt', name:'Lemon tart', one:'lemon tart', many:'lemon tarts', price:3800, cat:'Cakes and tarts'},
+  {id:'cc', name:'Chocolate cake', one:'chocolate cake', many:'chocolate cakes', price:5400, cat:'Cakes and tarts'}
+];
+const PAST = {                // earlier orders by phone number
+  '4165550114':{name:'Dev Patel', orders:3, noShows:1},
+  '4165550102':{name:'Amara Okafor', orders:6, noShows:0},
+  '4165550120':{name:'Corner Table Cafe', orders:22, noShows:0},
+  '4165550177':{name:'Ines Carvalho', orders:2, noShows:0}
+};
+/* d: 0 = today, 1 = next baking day, and so on. {day} in a message becomes the pickup weekday. */
+const SAMPLES = [
+  {d:0,t:'09:30',name:'Dev Patel',tel:14,via:'WhatsApp',items:{ch:1,bc:4},called:1,packed:1,msg:'morning!! 1 challah and 4 croissant for today 930 pls'},
+  {d:0,t:'11:30',name:'Amara Okafor',tel:2,via:'Phone',items:{cc:1},note:'Write "Congrats Tobi" on top',packed:1},
+  {d:0,t:'13:00',name:"Liam O'Connor",tel:31,via:'Website',items:{sd:2,ck:1},called:1,paid:1},
+  {d:0,t:'16:00',name:'Mei Lin Chen',tel:45,via:'WhatsApp',items:{cb:2},today:1,msg:'hey any chance of 2 boxes of the cinnamon buns this aft?? around 4'},
+  {d:1,t:'08:00',name:'Corner Table Cafe',tel:20,via:'Email',items:{bc:30,ch:12},wholesale:1,called:1,note:'Back door. Two trays.',msg:'Hi, the usual for {day} please: 30 croissants and 12 challah. Thanks, Sam'},
+  {d:1,t:'09:00',name:'Sofia Rossi',tel:52,via:'Instagram',items:{ac:2},called:1,note:'Cake writing: "Happy 40th Priya"',
+    custom:{size:'8 inch, serves 12',flavour:'Vanilla sponge, raspberry filling',writing:'Happy 40th Priya',design:'Pale pink buttercream, fresh raspberries round the edge',allergy:'None',price:9500,deposit:4000},
+    msg:'omg can u do a bday cake for {day}?? its for priya, the big 40 🎉 pink pls + 2 almond croissants'},
+  {d:1,t:'10:00',name:'Hannah Goldberg',tel:63,via:'Phone',items:{ch:2},called:1,note:'NUT ALLERGY. Keep away from almonds.',
+    custom:{size:'6 inch, serves 8',flavour:'Chocolate, chocolate ganache',writing:'Mazel tov Noa',design:'Plain dark ganache, gold lettering',allergy:'Tree nuts and peanuts',price:7800,deposit:3000}},
+  {d:1,t:'10:30',name:'Yusuf Demir',tel:7,via:'WhatsApp',items:{bc:6,sd:1},called:1,msg:'salam, 6 croissant + 1 sourdough for {day} 🙏'},
+  {d:1,t:'11:00',name:'Chloé Tremblay',tel:74,via:'Website',items:{lt:1,ac:4},paid:1},
+  {d:1,t:'12:00',name:'Marcus Bailey',tel:38,via:'Counter',items:{ck:2,cb:1},called:1,paid:1},
+  {d:1,t:'14:00',name:'Fatima Al-Sayed',tel:86,via:'WhatsApp',items:{ch:2,cc:1},msg:'hiii can i get 2 challah n the choc cake for {day}?? thx 🙏'},
+  {d:1,t:'18:00',name:'Kenji Watanabe',tel:91,via:'Phone',items:{sd:2,bc:4},called:1},
+  {d:2,t:'09:30',name:'Olena Kovalenko',tel:26,via:'Counter',items:{sd:1,cb:1},called:1,paid:1},
+  {d:2,t:'15:00',name:'Arjun Singh',tel:58,via:'WhatsApp',items:{ck:3},msg:'bro 3 dozen cookies for {day}, office thing'},
+  {d:3,t:'10:00',name:'Grace Mensah',tel:12,via:'Phone',items:{cc:1,ac:6},called:1},
+  {d:4,t:'11:00',name:'Corner Table Cafe',tel:20,via:'Email',items:{bc:24,sd:6},wholesale:1,called:1},
+  {d:5,t:'13:30',name:'Diego Alvarez',tel:69,via:'Website',items:{lt:2},paid:1}
+];
+
+/* ---------- pure functions: dates are 'YYYY-MM-DD' in the device's local time zone ---------- */
+const WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+const toDate = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d, 12); };
+const addDays = (s,n) => { const d = toDate(s); d.setDate(d.getDate()+n); return ymd(d); };
+const weekdayOf = s => toDate(s).getDay();
+function pickDate(todayDate, weekday){
+  return addDays(todayDate, (weekday - weekdayOf(todayDate) + 7) % 7 || 7);
+}
+function openDays(after, count){
+  const out = [];
+  for (let d = addDays(after,1); out.length < count; d = addDays(d,1)) if (weekdayOf(d) !== CLOSED) out.push(d);
+  return out;
+}
+const nextOpen = s => openDays(s,1)[0];
+const dayName = s => WEEKDAYS[weekdayOf(s)];
+const dayShort = s => dayName(s) + ', ' + MONTHS[toDate(s).getMonth()] + ' ' + toDate(s).getDate();
+const dayLong = s => dayShort(s) + ', ' + toDate(s).getFullYear();
+function clock(t){
+  const [h,m] = t.split(':').map(Number);
+  return (h % 12 || 12) + ':' + pad(m) + (h < 12 ? ' a.m.' : ' p.m.');
+}
+const when = o => dayLong(o.date) + ' at ' + clock(o.time);
+const money = c => '$' + Math.floor(c/100) + '.' + pad(c % 100);
+function parseCents(text){
+  const m = /^\$?(\d{1,4})(?:\.(\d{1,2}))?$/.exec(text.trim());
+  return m ? Number(m[1]) * 100 + Number((m[2] || '').padEnd(2,'0')) : null;
+}
+function phoneKey(text){
+  const d = text.replace(/\D/g,'');
+  return d.length === 11 && d[0] === '1' ? d.slice(1) : d;
+}
+const showPhone = k => k.slice(0,3) + '-' + k.slice(3,6) + '-' + k.slice(6);
+const total = items => items.reduce((sum,i) => sum + i.price * i.qty, 0);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const count = (n,word) => n + ' ' + word + (n === 1 ? '' : 's');
+function itemWords(o){
+  const words = o.items.map(i => {
+    const p = PRODUCTS.find(p => p.id === i.id);
+    return p ? i.qty + ' ' + (i.qty === 1 ? p.one : p.many) : i.qty + ' × ' + i.name;
+  });
+  if (o.custom) words.unshift('1 custom cake');
+  return words.join(', ');
+}
+
+/* ---------- state ---------- */
+// shortcut: the demo never runs on the closed day
+const realToday = ymd(new Date());
+const TODAY = weekdayOf(realToday) === CLOSED ? addDays(realToday,1) : realToday;
+const BAKE_DAYS = openDays(TODAY,5);
+const orderNo = n => 'P' + TODAY.slice(2,4) + '-' + String(n).padStart(4,'0');
+const stamp = (at = clock(NOW), by = STAFF) => ({at,by});
+const event = (what, date = TODAY, time = NOW, by = STAFF) => ({what,date,time,by});
+
+function sampleOrders(){
+  const days = [TODAY, ...BAKE_DAYS];
+  let before = addDays(TODAY,-1);
+  if (weekdayOf(before) === CLOSED) before = addDays(before,-1);
+  return SAMPLES.map((s,i) => {
+    const date = days[s.d], entered = s.today ? TODAY : before, at = s.today ? '09:05' : '15:' + pad(10+i);
+    const o = {
+      id:orderNo(i+1), name:s.name, phone:'41655501' + pad(s.tel), via:s.via, date, time:s.t, entered,
+      message:(s.msg || '').replace('{day}', dayName(date).toLowerCase()),
+      items:Object.entries(s.items).map(([id,qty]) => ({id, qty, name:PRODUCTS.find(p => p.id === id).name, price:PRODUCTS.find(p => p.id === id).price})),
+      note:s.note || '', paid:!!s.paid, custom:s.custom || null, wholesale:!!s.wholesale,
+      called:null, packed:null, picked:null, noshow:null,
+      history:[event('Order entered from ' + s.via, entered, at)]
+    };
+    if (s.custom) o.history.push(event('Deposit ' + money(s.custom.deposit) + ' paid', entered, at));
+    if (s.called){
+      const t = s.d === 0 ? '09:12' : '16:05';
+      o.called = stamp(clock(t));
+      o.history.push(event('Called to confirm', s.d === 0 ? TODAY : entered, t));
+    }
+    if (s.packed){
+      o.packed = stamp(clock('09:20'),'Jordan');
+      o.history.push(event('Packed', TODAY, '09:20', 'Jordan'));
+    }
+    return o;
+  });
+}
+
+const blankDraft = () => ({message:'', via:'WhatsApp', phone:'', name:'', autoName:false, qty:{}, extras:[], extraName:'', extraPrice:'', date:'', time:'', note:'', paid:false});
+function freshState(){
+  const orders = sampleOrders();
+  return {
+    orders, next:orders.length + 1, view:'today', draft:blankDraft(), errors:{}, dup:null, saved:null,
+    todayFilter:null, showPicked:false, showNoshow:false, moving:null,
+    bakeDay:BAKE_DAYS[0], expanded:{}, done:{},
+    search:'', filters:{}, sheet:null, last:null, dismissed:{}, slip:false, opener:null, undo:null
+  };
+}
+let state = freshState();
+
+const $ = s => document.querySelector(s);
+const byId = id => state.orders.find(o => o.id === id);
+const gone = o => o.picked || o.noshow;
+const isLate = o => !gone(o) && (o.date < TODAY || (o.date === TODAY && o.time < NOW));
+const byTime = (a,b) => (a.date + a.time).localeCompare(b.date + b.time);
+const ordersOn = d => state.orders.filter(o => o.date === d && !o.noshow).sort(byTime);
+function customer(phone){
+  const past = PAST[phone], mine = state.orders.filter(o => o.phone === phone);
+  if (!past && !mine.length) return null;
+  return {
+    name:past ? past.name : mine[mine.length-1].name,
+    orders:(past ? past.orders : 0) + mine.length,
+    noShows:(past ? past.noShows : 0) + mine.filter(o => o.noshow).length
+  };
+}
+const customerLine = c => 'Ordered ' + count(c.orders,'time') + ', ' + count(c.noShows,'no-show');
+const orderTotal = o => total(o.items) + (o.custom ? o.custom.price : 0);
+const paidWords = o => o.paid ? 'Paid ' + money(orderTotal(o))
+  : o.custom ? 'Not paid. ' + money(o.custom.deposit) + ' deposit paid, ' + money(orderTotal(o) - o.custom.deposit) + ' due'
+  : 'Not paid. ' + money(orderTotal(o)) + ' due';
+
+/* ---------- shared pieces ---------- */
+function badges(o){
+  return '<div class="badges">' +
+    (isLate(o) ? '<span class="badge late">Late</span>' : '') +
+    (o.noshow ? '<span class="badge alert">No-show</span>' : '') +
+    (o.picked ? '<span class="badge">Picked up</span>' : '') +
+    (!o.called && !gone(o) ? '<span class="badge alert">Not called yet</span>' : '') +
+    (o.paid ? '<span class="badge">Paid</span>' : '<span class="badge alert">Not paid</span>') +
+    (o.custom ? '<span class="badge">Custom cake</span>' : '') +
+    (o.wholesale ? '<span class="badge">Wholesale</span>' : '') +
+    '</div>';
+}
+function actions(o, where){
+  const btn = (act,label,s) => `<button id="${where}-${act}-${o.id}" data-act="${act}" data-id="${o.id}" aria-pressed="${!!s}">` +
+    (s ? `✓ ${label}<small>${esc(s.at)}, ${esc(s.by)}</small>` : label) + '</button>';
+  let html = o.noshow ? '' : '<div class="acts">' + btn('called','Called',o.called) + btn('packed','Packed',o.packed) + btn('picked','Picked up',o.picked) + '</div>';
+  if (o.noshow) html = `<div class="row"><button id="${where}-noshow-${o.id}" data-act="noshow" data-id="${o.id}" aria-pressed="true">✓ No-show, ${esc(o.noshow.at)}</button></div>`;
+  if (isLate(o)){
+    html += `<div class="latebox"><p>Pickup time has passed. Call before the box goes back on display.</p><div class="row">
+      <a class="btn primary" href="tel:${o.phone}">Call</a>
+      <button id="${where}-move-${o.id}" data-act="move" data-id="${o.id}" aria-expanded="${state.moving === o.id}">Moved to another day</button>
+      <button id="${where}-noshow-${o.id}" data-act="noshow" data-id="${o.id}">No-show</button></div>` +
+      (state.moving === o.id ? '<p class="label">New pickup day, same time</p><div class="row">' +
+        BAKE_DAYS.map(d => `<button id="${where}-to-${d}" data-act="moveto" data-id="${o.id}" data-day="${d}">${dayShort(d)}</button>`).join('') + '</div>' : '') +
+      '</div>';
+  }
+  return html;
+}
+function ticket(o, todayView){
+  return `<article class="ticket" data-ticket="${o.id}">
+    <button class="open" id="t-${o.id}" data-act="open" data-id="${o.id}">
+      <span class="time big">${clock(o.time)}</span>
+      ${todayView ? `<span class="date">${dayLong(o.date)} at ${clock(o.time)}</span>` : `<span class="date">${when(o)} · ${o.id}</span>`}
+      <span class="who">${esc(o.name)}</span>
+      <span class="what">${esc(itemWords(o))}</span>
+    </button>
+    ${badges(o)}
+    ${o.note ? `<p class="note">${esc(o.note)}</p>` : ''}
+    ${o.message ? `<p class="said">${esc(o.via)}: “${esc(o.message)}”</p>` : ''}
+    <a class="tel" href="tel:${o.phone}">${showPhone(o.phone)}</a>
+    ${todayView ? actions(o,'t') : ''}
+  </article>`;
+}
+
+/* ---------- views ---------- */
+const NEEDS = {
+  late:{test:isLate, words:n => n + ' late'},
+  call:{test:o => !o.called, words:n => n + ' to call'},
+  unpaid:{test:o => !o.paid, words:n => n + ' not paid'}
+};
+function viewToday(){
+  const all = ordersOnWithNoshow(TODAY), active = all.filter(o => !gone(o));
+  if (state.todayFilter && !active.some(NEEDS[state.todayFilter].test)) state.todayFilter = null;
+  const need = Object.entries(NEEDS).map(([k,n]) => {
+    const c = active.filter(n.test).length;
+    return c ? `<button id="need-${k}" data-act="need" data-kind="${k}" aria-pressed="${state.todayFilter === k}">${n.words(c)}</button>` : '';
+  }).join('');
+  const shown = state.todayFilter ? active.filter(NEEDS[state.todayFilter].test) : active;
+  const group = (key,label,list) => list.length ? `<div class="group"><button id="g-${key}" data-act="group" data-kind="${key}" aria-expanded="${state[key]}"><span>${label} (${list.length})</span><span>${state[key] ? 'Hide' : 'Show'}</span></button>${state[key] ? list.map(o => ticket(o,true)).join('') : ''}</div>` : '';
+  return `<h1>Pickups today</h1><p class="muted todaydate">${dayLong(TODAY)}</p>
+    <p class="label">${need ? 'Needs attention. Tap to filter.' : 'Nothing needs attention.'}</p>
+    <div class="attention">${need}${state.todayFilter ? '<button id="need-all" class="link" data-act="need">Show all</button>' : ''}</div>
+    ${shown.map(o => ticket(o,true)).join('') || '<div class="empty"><h3>No pickups waiting</h3><p>Everything for today is dealt with.</p></div>'}
+    ${group('showPicked','Picked up',all.filter(o => o.picked))}
+    ${group('showNoshow','No-show',all.filter(o => o.noshow))}`;
+}
+function ordersOnWithNoshow(d){ return state.orders.filter(o => o.date === d).sort(byTime); }
+
+function timeSlots(date){
+  const out = [];
+  for (let m = 8*60; m <= 18*60; m += 30){
+    const t = pad(Math.floor(m/60)) + ':' + pad(m % 60);
+    if (date !== TODAY || t > NOW) out.push(t);
+  }
+  return out;
+}
+function dateProblem(date){
+  if (!date) return 'Pick a pickup day.';
+  if (!/^\d{4}-\d\d-\d\d$/.test(date) || date < TODAY) return 'That day has passed. Pick today or later.';
+  if (weekdayOf(date) === CLOSED) return 'Closed ' + WEEKDAYS[CLOSED] + 's. Next open day is ' + dayLong(nextOpen(date)) + '.';
+  return '';
+}
+function draftItems(){
+  const f = state.draft;
+  return PRODUCTS.filter(p => f.qty[p.id]).map(p => ({id:p.id, name:p.name, price:p.price, qty:f.qty[p.id]})).concat(f.extras.map(x => ({...x})));
+}
+const errorFor = k => `<p class="err" id="err-${k}">${esc(state.errors[k] || '')}</p>`;
+const inputAttrs = k => `id="f-${k}" data-field="${k}" aria-describedby="err-${k}" aria-invalid="${!!state.errors[k]}"`;
+
+function dayMessage(){
+  const f = state.draft;
+  const problem = f.date ? dateProblem(f.date) : state.errors.date;
+  if (!problem) return '';
+  const closed = f.date >= TODAY && weekdayOf(f.date) === CLOSED;
+  return `<p class="err" id="err-date" role="alert">${problem}</p>` +
+    (closed ? `<button id="usenext" data-act="day" data-day="${nextOpen(f.date)}">Pick ${dayShort(nextOpen(f.date))}</button>` : '');
+}
+function pickupMessage(){
+  const f = state.draft;
+  if (!f.date || !f.time || dateProblem(f.date)) return '';
+  return `<p class="sentence">Pickup: ${when(f)}</p>`;
+}
+function timeOptions(){
+  const f = state.draft, slots = timeSlots(f.date);
+  if (f.time && !slots.includes(f.time)) f.time = '';
+  return `<option value="">${slots.length ? 'Choose a time' : 'No times left today'}</option>` +
+    slots.map(t => `<option value="${t}" ${t === f.time ? 'selected' : ''}>${t === '18:00' ? 'End of day, ' : ''}${clock(t)}</option>`).join('');
+}
+function viewNew(){
+  const f = state.draft;
+  if (state.saved){
+    const o = byId(state.saved);
+    return `<h1>Order saved</h1><div class="panelcard"><h2>${o.id}</h2>
+      <p><b>${esc(o.name)}</b>, ${showPhone(o.phone)}</p><p>${esc(itemWords(o))}</p><p class="sentence">Pickup: ${when(o)}</p><p>${paidWords(o)}</p>
+      <div class="row" style="margin-top:16px"><button id="seebake" class="primary" data-act="seebake">See it on the bake list</button><button id="another" data-act="another">Take another order</button></div></div>`;
+  }
+  const items = draftItems(), known = customer(phoneKey(f.phone));
+  const tile = (name,sub,buttons) => `<div class="product"><div class="n"><b>${name}</b><span>${sub}</span></div>${buttons}</div>`;
+  const dayButton = (id,label,date) => `<button id="${id}" data-act="day" data-day="${date}" aria-pressed="${f.date === date}">${label}<small>${MONTHS[toDate(date).getMonth()].slice(0,3)} ${toDate(date).getDate()}</small>${weekdayOf(date) === CLOSED ? '<small>Closed</small>' : ''}</button>`;
+  return `<h1>New order</h1>
+  <button id="example" class="link" data-act="example">Fill in an example</button>
+  <div class="panelcard">
+    <label for="f-message">Paste their message (optional)</label>
+    <textarea ${inputAttrs('message')}>${esc(f.message)}</textarea>
+    <p class="small muted">Kept with the order exactly as they wrote it.</p>
+    <label for="f-via">How it came in</label>
+    <select ${inputAttrs('via')}>${['WhatsApp','Phone','Counter','Instagram','Email','Website'].map(v => `<option ${v === f.via ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <label for="f-phone">Phone number</label>
+    <input type="tel" inputmode="tel" autocomplete="off" ${inputAttrs('phone')} value="${esc(f.phone)}">${errorFor('phone')}
+    <p id="known" class="small" role="status">${known ? esc(known.name) + ': ' + customerLine(known) : ''}</p>
+    <label for="f-name">Name</label>
+    <input type="text" autocomplete="off" maxlength="80" ${inputAttrs('name')} value="${esc(f.name)}">${errorFor('name')}
+
+    <h2 id="f-items" tabindex="-1">Items</h2>${errorFor('items')}
+    <div class="products">${PRODUCTS.map(p => tile(p.name, money(p.price),
+      `<button id="minus-${p.id}" data-act="qty" data-item="${p.id}" data-step="-1" aria-label="One fewer ${p.one}">−</button><output>${f.qty[p.id] || 0}</output><button id="plus-${p.id}" data-act="qty" data-item="${p.id}" data-step="1" aria-label="One more ${p.one}">+</button>`)).join('')}
+    ${f.extras.map((x,i) => tile(esc(x.name), money(x.price),
+      `<button id="xminus-${i}" data-act="extraqty" data-i="${i}" data-step="-1" aria-label="One fewer ${esc(x.name)}">−</button><output>${x.qty}</output><button id="xplus-${i}" data-act="extraqty" data-i="${i}" data-step="1" aria-label="One more ${esc(x.name)}">+</button>`)).join('')}</div>
+    <p class="label">Something else</p>
+    <div class="oneoff">
+      <input type="text" maxlength="60" placeholder="Name" aria-label="Something else: name" ${inputAttrs('extraName')} value="${esc(f.extraName)}">
+      <input type="text" inputmode="decimal" placeholder="Price" aria-label="Something else: price" ${inputAttrs('extraPrice')} value="${esc(f.extraPrice)}">
+    </div>${errorFor('extraName')}${errorFor('extraPrice')}
+    <button id="addextra" data-act="addextra" style="margin-top:8px">Add this item</button>
+    <p class="total"><span>Total</span><span>${money(total(items))}</span></p>
+
+    <h2>Pickup</h2>
+    <div class="chips" role="group" aria-label="Pickup day">
+      ${dayButton('d-today','Today',TODAY)}
+      ${[1,2,3,4,5,6,7].map(n => (weekdayOf(TODAY) + n) % 7).map(w => dayButton('d-' + w, WEEKDAYS[w].slice(0,3), pickDate(TODAY,w))).join('')}
+    </div>
+    <div id="daymsg" aria-live="polite">${dayMessage()}</div>
+    <label for="f-date">Or a full date</label>
+    <input type="date" min="${TODAY}" ${inputAttrs('date')} value="${esc(f.date)}">
+    <label for="f-time">Pickup time</label>
+    <select ${inputAttrs('time')}>${timeOptions()}</select>${errorFor('time')}
+    <div id="pickupmsg" aria-live="polite">${pickupMessage()}</div>
+
+    <label for="f-note">Kitchen note (allergy, writing, packing)</label>
+    <textarea maxlength="300" ${inputAttrs('note')}>${esc(f.note)}</textarea>
+    <p class="label">Payment</p>
+    <button id="f-paid" data-act="draftpaid" aria-pressed="${f.paid}">${f.paid ? '✓ Paid already' : 'Pay at pickup. Tap if paid already.'}</button>
+    ${state.dup ? `<div class="warn" role="alert"><p>This looks like an existing order. Is it a second one?</p><div class="row">
+      <button id="dupsee" data-act="open" data-id="${state.dup}">See that order</button><button id="dupsave" class="primary" data-act="saveanyway">Save it anyway</button></div></div>` : ''}
+    <button id="save" class="primary savebtn" data-act="save">Save order</button>
+  </div>`;
+}
+
+function bakeSums(orders){
+  const sums = {};
+  orders.forEach(o => o.items.forEach(i => {
+    const key = i.id || 'x:' + i.name.toLowerCase();
+    const p = PRODUCTS.find(p => p.id === i.id);
+    sums[key] = sums[key] || {key, name:i.name, cat:p ? p.cat : 'One-off items', qty:0, who:[]};
+    sums[key].qty += i.qty;
+    sums[key].who.push({o, qty:i.qty});
+  }));
+  return sums;
+}
+function viewBake(){
+  const day = state.bakeDay, orders = ordersOn(day);
+  const days = BAKE_DAYS.includes(day) ? BAKE_DAYS : [...BAKE_DAYS, day].sort();
+  const sums = bakeSums(orders);
+  // a tick only holds while the number is the same: a new order un-ticks its line
+  const isDone = (key,qty) => state.done[day + '|' + key] === qty;
+  const tick = (key,qty,id,label) => `<button class="tick" id="${id}" data-act="tick" data-key="${esc(day + '|' + key)}" data-qty="${qty}" aria-pressed="${isDone(key,qty)}" aria-label="Done: ${esc(label)}">${isDone(key,qty) ? '✓ Done' : 'Tick when done'}</button>`;
+  const cats = [...new Set(PRODUCTS.map(p => p.cat)), 'One-off items'];
+  const lines = cats.map(cat => {
+    const list = Object.values(sums).filter(s => s.cat === cat);
+    return list.length ? `<h2 class="cat">${cat}</h2>` + list.map(s => {
+      const n = s.key.replace(/\W/g,'_'), open = !!state.expanded[s.key];
+      return `<div class="line ${isDone(s.key,s.qty) ? 'done' : ''}"><div>
+        <button class="sum" id="sum-${n}" data-act="expand" data-key="${esc(s.key)}" aria-expanded="${open}"><span class="big">${s.qty}</span><span>${esc(s.name)}<br><small class="muted">${open ? 'Hide' : 'Who is it for?'}</small></span></button>
+        ${tick(s.key, s.qty, 'tick-' + n, s.name)}</div>
+        ${open ? '<ul>' + s.who.map((w,i) => `<li><button class="link" id="who-${n}-${i}" data-act="open" data-id="${w.o.id}">${w.qty} for ${esc(w.o.name)}, ${clock(w.o.time)}</button></li>`).join('') + '</ul>' : ''}
+      </div>`;
+    }).join('') : '';
+  }).join('');
+  const cakes = orders.filter(o => o.custom).map(o => `<div class="line ${isDone(o.id,1) ? 'done' : ''}"><div>
+    <button class="sum" id="cake-${o.id}" data-act="open" data-id="${o.id}"><span>For ${esc(o.name)}, ${clock(o.time)}<br><small class="muted">See the order</small></span></button>${tick(o.id,1,'tick-' + o.id, 'custom cake for ' + o.name)}</div>
+    <div class="cakebody"><p class="writing">“${esc(o.custom.writing)}”</p><dl>
+      <dt>Size</dt><dd>${esc(o.custom.size)}</dd><dt>Flavour</dt><dd>${esc(o.custom.flavour)}</dd><dt>Design</dt><dd>${esc(o.custom.design)}</dd>
+      <dt>Allergy</dt><dd ${o.custom.allergy !== 'None' ? 'style="color:var(--red)"' : ''}>${esc(o.custom.allergy)}</dd><dt>Deposit</dt><dd>${money(o.custom.deposit)} paid</dd></dl></div></div>`).join('');
+  const notes = orders.filter(o => o.note);
+  const added = ordersOn(TODAY).filter(o => o.entered === TODAY);
+  return `<h1>Bake for ${dayShort(day)}</h1>
+    <div class="chips" role="group" aria-label="Baking day">${days.map(d => `<button id="bd-${d}" data-act="bakeday" data-day="${d}" aria-pressed="${d === day}">${dayName(d).slice(0,3)}<small>${MONTHS[toDate(d).getMonth()].slice(0,3)} ${toDate(d).getDate()}</small></button>`).join('')}</div>
+    <p class="label">${orders.length ? 'Added up from ' + count(orders.length,'order') + '. Nobody had to count.' : ''}</p>
+    ${orders.length ? lines : '<div class="empty"><h3>Nothing to bake yet</h3><p>No orders for this day.</p></div>'}
+    ${cakes ? '<h2>Custom cakes</h2>' + cakes : ''}
+    ${notes.length ? '<h2>Kitchen notes</h2><div class="cake">' + notes.map(o => `<p><b>${esc(o.name)}:</b> ${esc(o.note)}</p>`).join('') + '</div>' : ''}
+    <h2 id="added">Added for today</h2>
+    ${added.length ? added.map(o => `<div class="cake"><p><b>${esc(itemWords(o))}</b></p><p>${esc(o.name)}, ${when(o)}</p>${o.note ? `<p class="note">${esc(o.note)}</p>` : ''}<button class="link" id="add-${o.id}" data-act="open" data-id="${o.id}">See the order</button></div>`).join('') : '<div class="empty">No same-day orders so far.</div>'}`;
+}
+
+const FILTERS = {
+  call:['Not called', o => !o.called], unpaid:['Not paid', o => !o.paid],
+  custom:['Custom cakes', o => o.custom], wholesale:['Wholesale', o => o.wholesale]
+};
+function upcoming(){
+  const q = state.search.trim().toLowerCase(), digits = q.replace(/\D/g,''), phoneLike = /^[\d\s()+-]+$/.test(q);
+  const list = state.orders.filter(o => o.date >= TODAY && !gone(o))
+    .filter(o => !q || o.name.toLowerCase().includes(q) || o.id.toLowerCase().includes(q) || (phoneLike && digits && o.phone.includes(phoneKey(q))))
+    .filter(o => Object.keys(state.filters).every(k => !state.filters[k] || FILTERS[k][1](o)))
+    .sort(byTime);
+  return list;
+}
+function searchResults(){
+  const list = upcoming();
+  if (!list.length) return '<div class="empty"><h3>No orders match</h3><p>Check the spelling, or clear the search and filters.</p><button id="clear" data-act="clear">Clear search and filters</button></div>';
+  let last = '';
+  return `<p class="muted">${count(list.length,'order')}</p>` + list.map(o => {
+    const head = o.date !== last ? `<h2>${o.date === TODAY ? 'Today, ' : ''}${dayLong(o.date)}</h2>` : '';
+    last = o.date;
+    return head + ticket(o,false);
+  }).join('');
+}
+function viewOrders(){
+  return `<h1>All orders</h1>
+    <label for="search">Search by name, phone or order number</label>
+    <input type="search" id="search" autocomplete="off" value="${esc(state.search)}">
+    <div class="row" role="group" aria-label="Filters">${Object.entries(FILTERS).map(([k,f]) => `<button id="flt-${k}" data-act="filter" data-kind="${k}" aria-pressed="${!!state.filters[k]}">${f[0]}</button>`).join('')}</div>
+    <div id="results">${searchResults()}</div>`;
+}
+
+function sheetHtml(o){
+  const c = customer(o.phone);
+  const slip = state.slip ? `<div class="slip"><p class="big">${esc(o.name)}</p><p>${showPhone(o.phone)} · ${o.id}</p>
+    <p class="big" style="margin-top:10px">${esc(itemWords(o))}</p><p style="margin-top:10px"><b>Pickup ${when(o)}</b></p><p><b>${paidWords(o)}</b></p>
+    ${o.note ? `<p>${esc(o.note)}</p>` : ''}<p style="margin-top:10px">${esc(SHOP)}</p></div>` : '';
+  return `<div class="sheethead"><div><p class="muted">Order ${o.id}</p><h2 id="sheettitle" style="margin:0">${esc(o.name)}</h2></div><button id="close" data-act="close">Close</button></div>
+    ${badges(o)}
+    <p class="label">Original message</p>
+    ${o.message ? `<div class="bubble">${esc(o.message)}<div class="small muted">Sent by ${esc(o.via)}</div></div><p class="became">↓ typed in by ${esc(o.history[0].by)} as this order</p>` : `<p class="muted">No message. Came in by ${esc(o.via.toLowerCase())}.</p>`}
+    <dl>
+      <dt>Name</dt><dd>${esc(o.name)}</dd>
+      <dt>Phone</dt><dd><a class="tel" href="tel:${o.phone}">${showPhone(o.phone)}</a></dd>
+      <dt>Items</dt><dd>${esc(itemWords(o))}</dd>
+      <dt>Pickup</dt><dd>${when(o)}</dd>
+      <dt>Payment</dt><dd>${paidWords(o)}</dd>
+      ${o.note ? `<dt>Kitchen</dt><dd>${esc(o.note)}</dd>` : ''}
+      ${o.custom ? `<dt>Cake</dt><dd>${esc(o.custom.size)}. ${esc(o.custom.flavour)}. ${esc(o.custom.design)}. Writing: “${esc(o.custom.writing)}”. Allergy: ${esc(o.custom.allergy)}.</dd>` : ''}
+      <dt>Customer</dt><dd>${customerLine(c)}</dd>
+    </dl>
+    ${actions(o,'s')}
+    <div class="row" style="margin-top:10px">
+      <button id="s-paid-${o.id}" data-act="paid" data-id="${o.id}" aria-pressed="${o.paid}">${o.paid ? '✓ Paid' : 'Mark as paid'}</button>
+      <button id="s-slip" data-act="slip" aria-expanded="${state.slip}">${state.slip ? 'Hide box slip' : 'Show box slip'}</button>
+    </div>${slip}
+    <h2>History</h2>
+    <ol class="history">${o.history.map(h => `<li>${esc(h.what)}<div class="small muted">${dayLong(h.date)} at ${clock(h.time)}, ${esc(h.by)}</div></li>`).join('')}</ol>`;
+}
+
+/* ---------- render ---------- */
+const VIEWS = {today:viewToday, new:viewNew, bake:viewBake, orders:viewOrders};
+const wide = window.matchMedia('(min-width:1100px)');
+// what the wide side panel shows when the user has not picked an order
+function defaultOrder(){
+  const today = ordersOnWithNoshow(TODAY).filter(o => !gone(o));
+  const first = state.view === 'today' ? today.find(isLate) || today[0]
+    : state.view === 'orders' ? upcoming()[0]
+    : byId(state.last) || today[0];
+  return first && first.id;
+}
+function render(){
+  const focused = document.activeElement && document.activeElement.id;
+  const auto = wide.matches && !state.sheet && !state.dismissed[state.view] && defaultOrder();
+  if (auto){ state.sheet = state.last = auto; state.slip = false; state.opener = null; }
+  $('#main').innerHTML = VIEWS[state.view]();
+  if (state.sheet) $('#sheetbody').innerHTML = sheetHtml(byId(state.sheet));
+  if (auto){
+    const sheet = $('#sheet');
+    sheet.inert = true;       // show() would otherwise take the focus
+    sheet.show();
+    sheet.inert = false;
+  }
+  document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.hash === '#' + state.view ? 'page' : 'false'));
+  if (focused){
+    const el = document.getElementById(focused);
+    if (el) el.focus({preventScroll:true});
+    else if (document.activeElement === document.body) (state.sheet ? $('#close') : $('#main')).focus({preventScroll:true});
+  }
+}
+function openSheet(id, opener){
+  const sheet = $('#sheet');
+  state.opener = opener;
+  state.sheet = state.last = id; state.slip = false; state.moving = null;
+  hideToast();
+  render();
+  if (!sheet.open) wide.matches ? sheet.show() : sheet.showModal();
+  sheet.scrollTop = 0;
+  $('#close').focus();
+}
+function dropSheet(){
+  state.sheet = null; state.moving = null;
+  $('#sheet').close();
+  hideToast();
+}
+// closed by the user: the panel stays shut in this view
+function closeSheet(){
+  if (!state.sheet) return;
+  const inside = $('#sheet').contains(document.activeElement);
+  state.dismissed[state.view] = true;
+  dropSheet();
+  render();
+  if (inside) (document.getElementById(state.opener) || $('#main')).focus({preventScroll:true});
+}
+let toastTimer;
+function hideToast(){
+  clearTimeout(toastTimer);
+  document.querySelectorAll('.toast').forEach(t => { t.classList.remove('on'); t.textContent = ''; });
+}
+function toast(text){
+  hideToast();
+  const el = $(state.sheet && !wide.matches ? '#toast2' : '#toast');
+  el.innerHTML = `<span>${esc(text)}</span>` + (state.undo ? '<button data-act="undo">Undo</button>' : '');
+  el.classList.add('on');
+  toastTimer = setTimeout(hideToast, 8000);
+}
+
+/* ---------- actions ---------- */
+function change(id, message, fn){
+  const i = state.orders.findIndex(o => o.id === id), before = JSON.stringify(state.orders[i]);
+  state.undo = () => { state.orders[i] = JSON.parse(before); };
+  fn(state.orders[i]);
+  render();
+  toast(message);
+}
+const log = (o,what) => o.history.push(event(what));
+function toggle(id, field){
+  const o = byId(id), on = !o[field];
+  const label = {called:'Called', packed:'Packed', picked:'Picked up'}[field];
+  change(id, o.name + ': ' + (on ? label.toLowerCase() : label.toLowerCase() + ' removed'), o => {
+    if (on){
+      if (field === 'picked' && !o.packed){ o.packed = stamp(); log(o,'Packed'); }
+      o[field] = stamp(); log(o,label);
+    } else {
+      o[field] = null; log(o,label + ' removed');
+      if (field === 'packed' && o.picked){ o.picked = null; log(o,'Picked up removed'); }
+    }
+  });
+}
+function fillExample(){
+  const day = BAKE_DAYS[0];
+  state.draft = {...blankDraft(), via:'WhatsApp', phone:'416-555-0188', name:'Noor Haddad', qty:{bc:6,ch:1,lt:1},
+    message:'hi!! can u do 6 croissants 1 challah n a lemon tart for ' + dayName(day).toLowerCase() + ' morning?? 😊',
+    date:day, time:'10:00', note:'Croissants in a separate bag'};
+  state.errors = {}; state.dup = null;
+}
+function addExtra(){
+  const f = state.draft, name = f.extraName.trim(), price = parseCents(f.extraPrice);
+  delete state.errors.extraName; delete state.errors.extraPrice;
+  if (!name) state.errors.extraName = 'Type a name for the item.';
+  if (price === null) state.errors.extraPrice = 'Type a price, like 12.50.';
+  if (name && price !== null){
+    f.extras.push({name, price, qty:1});
+    f.extraName = f.extraPrice = '';
+    delete state.errors.items;
+  }
+  render();
+}
+function save(anyway){
+  const f = state.draft, phone = phoneKey(f.phone), e = {};
+  if (phone.length !== 10) e.phone = phone ? 'The phone number needs 10 digits.' : 'Add a phone number.';
+  if (!f.name.trim()) e.name = 'Add a name.';
+  if (f.extraName.trim() || f.extraPrice.trim()) e.extraName = 'Tap "Add this item", or clear these two boxes.';
+  if (!draftItems().length) e.items = 'Add at least one item.';
+  if (dateProblem(f.date)) e.date = dateProblem(f.date);
+  if (!f.time || !timeSlots(f.date).includes(f.time)) e.time = 'Choose a pickup time.';
+  state.errors = e;
+  const first = ['phone','name','items','extraName','date','time'].find(k => e[k]);
+  if (first){
+    state.dup = null;
+    render();
+    const el = $('#f-' + first);
+    el.focus({preventScroll:true});
+    el.scrollIntoView({block:'center'});
+    return;
+  }
+  const twin = state.orders.find(o => o.phone === phone && o.date === f.date && !o.noshow);
+  if (twin && !anyway){
+    state.dup = twin.id;
+    render();
+    $('#dupsee').focus();
+    return;
+  }
+  const o = {
+    id:orderNo(state.next++), name:f.name.trim(), phone, via:f.via, date:f.date, time:f.time, entered:TODAY,
+    message:f.message, items:draftItems(), note:f.note.trim(), paid:f.paid, custom:null, wholesale:false,
+    called:null, packed:null, picked:null, noshow:null, history:[event('Order entered from ' + f.via)]
+  };
+  state.orders.push(o);
+  state.saved = o.id; state.draft = blankDraft(); state.dup = null; state.undo = null;
+  render();
+  scrollTo(0,0);
+  $('#main').focus({preventScroll:true});
+  toast('Saved ' + o.id);
+}
+
+const ACTS = {
+  open:el => openSheet(el.dataset.id, el.id),
+  close:closeSheet,
+  called:el => toggle(el.dataset.id,'called'),
+  packed:el => toggle(el.dataset.id,'packed'),
+  picked:el => toggle(el.dataset.id,'picked'),
+  paid:el => { const o = byId(el.dataset.id); change(o.id, o.name + (o.paid ? ': marked not paid' : ': marked paid'), o => { o.paid = !o.paid; log(o, o.paid ? 'Marked paid' : 'Marked not paid'); }); },
+  noshow:el => { const o = byId(el.dataset.id); change(o.id, o.name + (o.noshow ? ': no-show removed' : ': marked no-show'), o => { o.noshow = o.noshow ? null : stamp(); log(o, o.noshow ? 'No-show' : 'No-show removed'); }); },
+  move:el => { state.moving = state.moving === el.dataset.id ? null : el.dataset.id; render(); },
+  moveto:el => { const o = byId(el.dataset.id), d = el.dataset.day; state.moving = null; change(o.id, o.name + ': moved to ' + dayShort(d), o => { const again = o.packed ? ', to be packed again' : ''; o.date = d; o.packed = null; log(o, 'Moved to ' + when(o) + again); }); },
+  undo:() => { if (!state.undo) return; state.undo(); state.undo = null; render(); toast('Undone'); },
+  need:el => { const k = el.dataset.kind || null; state.todayFilter = state.todayFilter === k ? null : k; render(); },
+  group:el => { state[el.dataset.kind] = !state[el.dataset.kind]; render(); },
+  slip:() => { state.slip = !state.slip; render(); if (state.slip) $('.slip').scrollIntoView({block:'center'}); },
+  example:() => { fillExample(); render(); },
+  qty:el => {
+    const q = state.draft.qty, id = el.dataset.item;
+    q[id] = Math.min(999, Math.max(0, (q[id] || 0) + Number(el.dataset.step)));
+    delete state.errors.items; state.dup = null; render();
+  },
+  addextra:addExtra,
+  extraqty:el => {        // going down to 0 removes the item
+    const list = state.draft.extras, i = Number(el.dataset.i);
+    list[i].qty = Math.min(999, list[i].qty + Number(el.dataset.step));
+    if (!list[i].qty) list.splice(i,1);
+    render();
+  },
+  day:el => { state.draft.date = el.dataset.day; state.dup = null; delete state.errors.date; render(); },
+  draftpaid:() => { state.draft.paid = !state.draft.paid; render(); },
+  save:() => save(false),
+  saveanyway:() => save(true),
+  another:() => { state.saved = null; state.errors = {}; render(); scrollTo(0,0); $('#f-message').focus({preventScroll:true}); },
+  seebake:() => {
+    const o = byId(state.saved);
+    if (o.date !== TODAY) state.bakeDay = o.date;
+    state.saved = null;
+    go('bake');
+    if (o.date === TODAY) $('#added').scrollIntoView();
+  },
+  bakeday:el => { state.bakeDay = el.dataset.day; render(); },
+  expand:el => { state.expanded[el.dataset.key] = !state.expanded[el.dataset.key]; render(); },
+  tick:el => {
+    const k = el.dataset.key, n = Number(el.dataset.qty);
+    state.done[k] = state.done[k] === n ? 0 : n;
+    render();
+  },
+  filter:el => { state.filters[el.dataset.kind] = !state.filters[el.dataset.kind]; render(); },
+  clear:() => { state.search = ''; state.filters = {}; render(); },
+  restart:() => { dropSheet(); state = freshState(); go('today'); }
+};
+
+function go(view){
+  if (view !== state.view) dropSheet();
+  state.view = view;
+  if (location.hash !== '#' + view) location.hash = view;
+  render();
+  scrollTo(0,0);
+}
+function route(){
+  const view = location.hash.slice(1);
+  const next = Object.hasOwn(VIEWS, view) ? view : 'today';
+  if (next === state.view) return;
+  dropSheet();
+  state.view = next;
+  render();
+  scrollTo(0,0);
+}
+
+document.addEventListener('click', e => {
+  if (e.target.closest('a[href^="tel:"]')){      // made-up numbers must never dial
+    e.preventDefault();
+    state.undo = null;
+    return toast('This is a demo number, so no call is made.');
+  }
+  const el = e.target.closest('[data-act]');
+  if (el) return ACTS[el.dataset.act](el);
+  const card = e.target.closest('[data-ticket]');
+  if (card && !e.target.closest('a,button,.latebox,.acts')) openSheet(card.dataset.ticket, 't-' + card.dataset.ticket);
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'search'){
+    state.search = e.target.value;
+    $('#results').innerHTML = searchResults();
+    return;
+  }
+  const k = e.target.dataset.field;
+  if (!k) return;
+  const f = state.draft;
+  f[k] = e.target.value;
+  delete state.errors[k];
+  e.target.setAttribute('aria-invalid','false');
+  const err = $('#err-' + k);
+  if (err) err.textContent = '';
+  if (k === 'name') f.autoName = false;
+  if (k === 'phone'){
+    const known = customer(phoneKey(f.phone));
+    if (known && (!f.name || f.autoName)){ f.name = known.name; f.autoName = true; }
+    else if (!known && f.autoName){ f.name = ''; f.autoName = false; }
+    $('#f-name').value = f.name;
+    $('#known').textContent = known ? known.name + ': ' + customerLine(known) : '';
+  }
+  if (k === 'phone' || k === 'date') state.dup = null;
+  if (k === 'date'){
+    $('#f-time').innerHTML = timeOptions();
+    document.querySelectorAll('.chips [data-act="day"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.day === f.date));
+  }
+  if (k === 'date') $('#daymsg').innerHTML = dayMessage();
+  if (k === 'date' || k === 'time') $('#pickupmsg').innerHTML = pickupMessage();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.sheet){ e.preventDefault(); closeSheet(); } });
+$('#sheet').addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
+$('#sheet').addEventListener('click', e => { if (e.target === e.currentTarget && !wide.matches) closeSheet(); });
+wide.addEventListener('change', () => { dropSheet(); render(); });
+window.addEventListener('hashchange', route);
+
+$('#shopname').textContent = SHOP;
+$('#now').textContent = dayShort(TODAY) + ', ' + clock(NOW);
+$('#foot').textContent = SHOP + ' is made up. The demo clock is set to ' + clock(NOW);
+state.view = Object.hasOwn(VIEWS, location.hash.slice(1)) ? location.hash.slice(1) : 'today';
+render();
+
+// added by script so that a weak signal can't keep the page blank while the fonts load
+const fonts = document.createElement('link');
+fonts.rel = 'stylesheet';
+fonts.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@600;700;800&display=swap';
+document.head.append(fonts);
+
+/* ---------- self-checks ---------- */
+console.assert(pickDate('2026-12-15',5) === '2026-12-18', 'Tue picks Friday');
+console.assert(pickDate('2026-12-18',5) === '2026-12-25', 'Friday picks next Friday');
+console.assert(pickDate('2026-12-19',5) === '2026-12-25', 'Sat picks Friday');
+console.assert(pickDate('2026-12-31',5) === '2027-01-01', 'year end');
+console.assert(pickDate('2028-02-28',2) === '2028-02-29', 'leap day');
+console.assert(nextOpen('2026-12-28') === '2026-12-30', 'Tuesday is skipped');
+console.assert(parseCents('4.5') === 450 && parseCents('19.99') === 1999 && parseCents('1.005') === null && parseCents('') === null, 'prices');
+console.assert(total([{price:425,qty:6},{price:900,qty:1},{price:3800,qty:1}]) === 7250, 'order total');
+console.assert(bakeSums([{items:[{id:'bc',name:'',qty:30}]},{items:[{id:'bc',name:'',qty:6},{id:'ch',name:'',qty:2}]}]).bc.qty === 36, 'bake list sum');
+</script>
+</body>
+</html>
