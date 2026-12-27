@@ -6,5 +6,5 @@
 ## Blocked
 
 ## Completed
-- [x] Fixed phone and side bar layout bugs (branch `fix/phone-and-sidebar-ui`)
+- [x] Fixed phone and side bar layout bugs
 - [x] First version live
