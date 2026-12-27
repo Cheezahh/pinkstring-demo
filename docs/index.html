@@ -43,8 +43,12 @@ button[aria-pressed="true"]{background:var(--ink);color:var(--onink)}
 .primary{background:var(--redfill);border-color:var(--redfill);color:#fff}
 .link{border:0;background:none;text-decoration:underline;padding:8px 4px;text-align:left;justify-content:flex-start}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+main:focus{outline:none}
 input,select,textarea{width:100%;min-height:48px;padding:10px 12px;border:1.5px solid var(--muted);border-radius:12px;background:var(--card);font-size:16px}
 textarea{min-height:76px;resize:vertical}
+/* iOS gives date inputs a minimum width of their own */
+input[type="date"]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}
+input[type="date"]::-webkit-date-and-time-value{text-align:left}
 [aria-invalid="true"]{border:2.5px solid var(--red)}
 label,.label{display:block;font-weight:600;margin:16px 0 6px}
 svg{flex:none}
@@ -97,6 +101,8 @@ nav a[aria-current="page"]{color:var(--ink);background:var(--soft);font-weight:7
 .chips button{flex:1 0 72px;flex-direction:column;gap:0}
 .chips small{font-size:13px;font-weight:500}
 .chips[aria-label="Baking day"] button{flex-basis:56px;padding:6px 2px}
+.chips[aria-label="Pickup day"]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr}
+.chips[aria-label="Pickup day"] button{padding:6px 2px}
 .products{margin-top:4px}
 .product{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .product .n{flex:1;min-width:0}
@@ -118,23 +124,27 @@ nav a[aria-current="page"]{color:var(--ink);background:var(--soft);font-weight:7
 .line>div{display:flex;align-items:stretch}
 .line .sum{flex:1;border:0;background:none;justify-content:flex-start;gap:12px;text-align:left;padding:10px 14px;min-height:64px}
 .line .big{font-size:40px;font-weight:800;min-width:56px}
-.line .tick{border:0;border-left:1.5px dashed var(--line);border-radius:0;background:none;min-width:76px;flex-direction:column;gap:2px;font-size:13px}
+.line .tick{border:0;border-left:1.5px dashed var(--line);border-radius:0;background:none;flex:0 0 122px;flex-direction:column;gap:2px;font-size:13px}
 .line .tick[aria-pressed="true"]{background:var(--ink);color:var(--onink)}
 .line.done .sum{text-decoration:line-through;color:var(--muted)}
 .line ul{list-style:none;padding:0 14px 8px}
 .line li button{width:100%}
 .cake{background:var(--card);border-radius:18px;padding:16px;margin-bottom:10px}
 .writing{font:700 24px/1.25 Gabarito,"Trebuchet MS",system-ui,sans-serif;margin:8px 0}
-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline;margin:8px 0}
 dt{color:var(--muted)}
 dd{font-weight:600;min-width:0}
 
 #search{margin-bottom:8px}
+#results{margin-top:10px}
 
 dialog{position:fixed;inset:auto 0 0 0;width:100%;max-width:640px;max-height:92vh;max-height:92dvh;margin:auto auto 0;border:0;border-radius:22px 22px 0 0;background:var(--card);color:var(--ink);padding:0;overflow:auto;overscroll-behavior:contain}
+html:has(dialog:modal){overflow:hidden;scrollbar-gutter:stable}
 dialog::backdrop{background:rgba(30,8,18,.55)}
 #sheetbody{padding:12px 16px calc(28px + env(safe-area-inset-bottom))}
-.sheethead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.sheethead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;position:sticky;top:0;z-index:1;background:var(--card);margin:-12px -16px -8px;padding:12px 16px 8px}
+.sheethead>div{min-width:0}
+#sheetbody :is(a,button:not(#close)){scroll-margin-top:90px}
 .bubble{background:var(--soft);border-radius:4px 18px 18px 18px;padding:12px 14px;margin-top:6px}
 .became{text-align:center;font-weight:700;margin:10px 0 0}
 ol.history{list-style:none}
@@ -149,11 +159,14 @@ ol.history li{padding:6px 0;border-bottom:1px solid var(--line)}
 .toast button{background:var(--card);color:var(--ink);border-color:var(--card)}
 dialog .toast{position:sticky;bottom:10px;margin:0 12px 10px}
 
+@media (max-width:479.98px){
+  .line .tick{flex-basis:88px}
+}
 @media (min-width:900px){
   nav{top:0;right:auto;width:200px;display:flex;flex-direction:column;justify-content:flex-start;gap:4px;border:0;background:var(--field);border-right:1.5px solid var(--ink);padding:100px 12px 12px}
   nav a{flex-direction:row;gap:10px;justify-content:flex-start;padding:10px 14px;border-radius:12px;font-size:16px;color:var(--ink)}
   nav a[aria-current="page"]{background:var(--card)}
-  header{position:absolute;top:0;left:0;width:200px;z-index:6;padding:20px 12px}
+  header{position:fixed;top:0;left:0;width:200px;z-index:6;padding:20px 12px}
   header .name{font-size:19px}
   header .now{display:none}
   body{padding-left:200px}
@@ -162,6 +175,11 @@ dialog .toast{position:sticky;bottom:10px;margin:0 12px 10px}
   footer{padding-bottom:40px;max-width:760px}
   .toast{bottom:20px;left:212px}
   dialog{inset:0 0 0 auto;margin:0;width:440px;height:100%;max-height:100%;border-radius:0}
+}
+/* the iOS keyboard pushes a fixed bottom bar up into the form. It comes back late, or it would land under the finger and swallow the tap */
+@media (max-width:899.98px) and (pointer:coarse){
+  nav{transition:visibility 0s .3s}
+  body:has(input:not([type="date"]):focus,textarea:focus) nav{visibility:hidden;transition:none}
 }
 @media (min-width:1100px){
   body{padding-right:440px}
@@ -339,7 +357,7 @@ function freshState(){
     orders, next:orders.length + 1, view:'today', draft:blankDraft(), errors:{}, dup:null, saved:null,
     todayFilter:null, showPicked:false, showNoshow:false, moving:null,
     bakeDay:BAKE_DAYS[0], expanded:{}, done:{},
-    search:'', filters:{}, sheet:null, last:null, dismissed:{}, slip:false, opener:null, undo:null
+    search:'', filters:{}, sheet:null, picked:false, last:null, dismissed:{}, slip:false, opener:null, undo:null
   };
 }
 let state = freshState();
@@ -643,16 +661,22 @@ const VIEWS = {today:viewToday, new:viewNew, bake:viewBake, orders:viewOrders};
 const wide = window.matchMedia('(min-width:1100px)');
 // what the wide side panel shows when the user has not picked an order
 function defaultOrder(){
+  if (state.view === 'bake'){ const o = ordersOn(state.bakeDay)[0]; return o && o.id; }
   const today = ordersOnWithNoshow(TODAY).filter(o => !gone(o));
   const first = state.view === 'today' ? today.find(isLate) || today[0]
     : state.view === 'orders' ? upcoming()[0]
     : byId(state.last) || today[0];
   return first && first.id;
 }
+// an order the panel opened by itself follows the day; one the user opened stays
+function pickBakeDay(day){
+  state.bakeDay = day;
+  if (!state.picked) state.sheet = null;
+}
 function render(){
   const focused = document.activeElement && document.activeElement.id;
   const auto = wide.matches && !state.sheet && !state.dismissed[state.view] && defaultOrder();
-  if (auto){ state.sheet = state.last = auto; state.slip = false; state.opener = null; }
+  if (auto){ state.sheet = state.last = auto; state.picked = false; state.slip = false; state.opener = null; }
   $('#main').innerHTML = VIEWS[state.view]();
   if (state.sheet) $('#sheetbody').innerHTML = sheetHtml(byId(state.sheet));
   if (auto){
@@ -671,7 +695,7 @@ function render(){
 function openSheet(id, opener){
   const sheet = $('#sheet');
   state.opener = opener;
-  state.sheet = state.last = id; state.slip = false; state.moving = null;
+  state.sheet = state.last = id; state.picked = true; state.slip = false; state.moving = null;
   hideToast();
   render();
   if (!sheet.open) wide.matches ? sheet.show() : sheet.showModal();
@@ -823,7 +847,7 @@ const ACTS = {
     go('bake');
     if (o.date === TODAY) $('#added').scrollIntoView();
   },
-  bakeday:el => { state.bakeDay = el.dataset.day; render(); },
+  bakeday:el => { pickBakeDay(el.dataset.day); if (!state.sheet) dropSheet(); render(); },
   expand:el => { state.expanded[el.dataset.key] = !state.expanded[el.dataset.key]; render(); },
   tick:el => {
     const k = el.dataset.key, n = Number(el.dataset.qty);
@@ -921,6 +945,19 @@ console.assert(nextOpen('2026-12-28') === '2026-12-30', 'Tuesday is skipped');
 console.assert(parseCents('4.5') === 450 && parseCents('19.99') === 1999 && parseCents('1.005') === null && parseCents('') === null, 'prices');
 console.assert(total([{price:425,qty:6},{price:900,qty:1},{price:3800,qty:1}]) === 7250, 'order total');
 console.assert(bakeSums([{items:[{id:'bc',name:'',qty:30}]},{items:[{id:'bc',name:'',qty:6},{id:'ch',name:'',qty:2}]}]).bc.qty === 36, 'bake list sum');
+{
+  const real = state, [day, other] = BAKE_DAYS;
+  state = {...freshState(), view:'bake', bakeDay:day};
+  const first = ordersOn(day)[0].id;
+  console.assert(defaultOrder() === first, 'bake panel shows the first order of the day');
+  state.sheet = first; pickBakeDay(other);
+  console.assert(state.sheet === null && byId(defaultOrder()).date === other, 'bake panel follows the day');
+  state.sheet = first; state.picked = true; pickBakeDay(day);
+  console.assert(state.sheet === first, 'an order the user opened stays');
+  state.orders = [];
+  console.assert(!defaultOrder(), 'no panel on an empty day');
+  state = real;
+}
 </script>
 </body>
 </html>

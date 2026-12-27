@@ -6,4 +6,5 @@
 ## Blocked
 
 ## Completed
+- [x] Fixed phone and side bar layout bugs
 - [x] First version live
