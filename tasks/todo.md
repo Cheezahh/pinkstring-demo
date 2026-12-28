@@ -6,5 +6,6 @@
 ## Blocked
 
 ## Completed
+- [x] New colours, font and logo
 - [x] Fixed phone and side bar layout bugs
 - [x] First version live
