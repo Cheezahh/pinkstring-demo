@@ -5,3 +5,6 @@
 - **2026-12-26:** The page asks search engines not to list it, because the shop isn't real.
 - **2026-12-27:** The bottom bar is hidden with CSS while a typing field has focus on touch screens, so the iOS keyboard can't push it over the form.
 - **2026-12-27:** On the bake list the side panel follows the chosen day, unless someone opened an order or closed the panel.
+- **2026-12-27:** New colours, "blueberry and butter". The saturated pink background, dark outlines and red brand colour were hard on the eyes, and the red competed with the "Late" warnings. Red now only marks things that need attention.
+- **2026-12-27:** The logo and favicon are a P with a slice of bread. One font, Figtree.
+- **2026-12-27:** The background gradient sits on a fixed layer, because `background-attachment:fixed` stutters on iOS.
