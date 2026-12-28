@@ -533,7 +533,7 @@ function onlineCard(o){
 const reopenButton = (o, where) => `<p class="err" style="margin-bottom:8px">Turned down. Call to let them know.</p><button id="${where}-back-${o.id}" data-act="reopen" data-id="${o.id}">Put it back</button>`;
 function newOrders(){
   const list = waiting().reverse();
-  return list.length ? `<div style="margin-bottom:24px"><h2 style="margin-top:4px">New orders to accept (${list.length})</h2>${list.map(onlineCard).join('')}</div>` : '';
+  return list.length ? `<div style="margin-bottom:24px"><h2 id="neworders" tabindex="-1" style="margin-top:4px">New orders to accept (${list.length})</h2>${list.map(onlineCard).join('')}</div>` : '';
 }
 
 /* ---------- views ---------- */
@@ -1039,9 +1039,9 @@ function answer(id, ok){
   render();
   toast(o.name + (ok ? ': accepted' : ': turned down. Let them know.'));
 }
-// the card is gone, so keep the keyboard in the list of new orders
+// the card is gone, so move to the list's heading. Not to the next Accept: a held Enter key would accept them all
 function nextToAnswer(el){
-  if (el.id.startsWith('n-')) ($('#main .decide .primary') || $('#g-showDeclined') || $('#main')).focus({preventScroll:true});
+  if (el.id.startsWith('n-')) ($('#neworders') || $('#main')).focus({preventScroll:true});
 }
 function signIn(pin){
   state.pinWrong = pin !== PIN;
