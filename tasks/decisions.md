@@ -9,6 +9,6 @@
 - **2026-12-27:** The logo and favicon are a P with a slice of bread. One font, Figtree.
 - **2026-12-27:** The background gradient sits on a fixed layer, because `background-attachment:fixed` stutters on iOS.
 - **2026-12-27:** Customers, wholesale customers and bakers each get a page in the same file, reached by the "See it as" links.
-- **2026-12-27:** Orders from the order pages wait until the shop accepts them. Until then they count nowhere, so nobody bakes a mistake. A turned down order is kept but counts nowhere.
+- **2026-12-27:** Orders from the order pages wait until the shop accepts them. Until then they count nowhere, so nobody bakes a mistake. A turned down order stays on Today with its phone number, and counts nowhere.
 - **2026-12-27:** Sign-in, "Remember me", private wholesale links and the baker PIN are only acted out here, in memory. The working product needs real checks on a server: who may see or change what, limits on PIN tries, and checking every order again, including the cut-off time.
-- **2026-12-27:** Allergies in free-text notes are picked out for bakers by keyword. The working product needs its own allergy field.
+- **2026-12-27:** Allergies have their own field on every order form, and bakers see them in a red box with every kitchen note right under it. Guessing allergies from notes by keyword was tried and dropped: it missed real ones and made the box look complete.

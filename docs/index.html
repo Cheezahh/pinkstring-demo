@@ -107,6 +107,7 @@ nav a{position:relative}
 .latebox .row>*{min-height:48px;flex:1 1 auto}
 .latebox .primary{background:var(--red);color:var(--onred)}
 
+.group{margin-bottom:24px}
 .group>button{width:100%;justify-content:space-between;margin:8px 0 12px}
 .empty{background:var(--card);border-radius:18px;padding:22px 18px;text-align:center;box-shadow:var(--shadow)}
 .empty button{margin-top:12px}
@@ -115,7 +116,7 @@ nav a{position:relative}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{flex:1 0 72px;flex-direction:column;gap:0}
 .chips small{font-size:13px;font-weight:500}
-.chips[aria-label="Baking day"] button{flex-basis:56px;padding:6px 2px}
+.chips[aria-label="Baking day"] button{flex-basis:50px;padding:6px 2px}
 .chips[aria-label="Pickup day"]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr}
 .chips[aria-label="Pickup day"] button{padding:6px 2px}
 .products{margin-top:4px}
@@ -150,6 +151,8 @@ nav a{position:relative}
 .line li button{width:100%;overflow-wrap:anywhere}
 .cake{background:var(--card);border-radius:18px;padding:16px;margin-bottom:10px;box-shadow:var(--shadow)}
 .kitchen{background:var(--butter);color:#2a2413}
+.kitchen p+p{margin-top:6px}
+.note.allergen{background:var(--card);color:var(--red);box-shadow:inset 0 0 0 2px var(--red);font-weight:700}
 .writing{font-weight:700;font-size:24px;line-height:1.25;margin:8px 0}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline;margin:8px 0}
 dt{color:var(--muted)}
@@ -200,6 +203,11 @@ dialog .toast{position:sticky;bottom:10px;margin:0 12px 10px}
 .allergy h2{margin:0;color:var(--red)}
 .allergy p{margin-top:6px}
 .allergy b{color:var(--red)}
+.allergy,.kitchen{overflow-wrap:anywhere}
+.cakejob .job{margin:0;border-radius:16px 16px 0 0}
+.cakejob .cake{border:1px solid var(--line);border-top:0;border-radius:0 0 16px 16px}
+.left{display:block;font-size:14px;font-weight:600;color:var(--ink)}
+#pickup{scroll-margin-top:40vh}
 @media (max-width:479.98px){
   .line .tick{flex-basis:88px}
   .as span{flex-basis:100%;margin:0}
@@ -313,7 +321,7 @@ const SAMPLES = [
   {d:1,t:'09:00',name:'Sofia Rossi',tel:52,via:'Instagram',items:{ac:2},called:1,note:'Cake writing: "Happy 40th Priya"',
     custom:{size:'8 inch, serves 12',flavour:'Vanilla sponge, raspberry filling',writing:'Happy 40th Priya',design:'Pale pink buttercream, fresh raspberries round the edge',allergy:'None',price:9500,deposit:4000},
     msg:'omg can u do a bday cake for {day}?? its for priya, the big 40 🎉 pink pls + 2 almond croissants'},
-  {d:1,t:'10:00',name:'Hannah Goldberg',tel:63,via:'Phone',items:{ch:2},called:1,note:'NUT ALLERGY. Keep away from almonds.',
+  {d:1,t:'10:00',name:'Hannah Goldberg',tel:63,via:'Phone',items:{ch:2},called:1,note:'Keep away from the almond croissants.',
     custom:{size:'6 inch, serves 8',flavour:'Chocolate, chocolate ganache',writing:'Mazel tov Noa',design:'Plain dark ganache, gold lettering',allergy:'Tree nuts and peanuts',price:7800,deposit:3000}},
   {d:1,t:'10:30',name:'Yusuf Demir',tel:7,via:'WhatsApp',items:{bc:6,sd:1},called:1,msg:'salam, 6 croissant + 1 sourdough for {day} 🙏'},
   {d:1,t:'11:00',name:'Chloé Tremblay',tel:74,via:'Website',items:{lt:1,ac:4},paid:1},
@@ -325,7 +333,7 @@ const SAMPLES = [
   {d:3,t:'10:00',name:'Grace Mensah',tel:12,via:'Phone',items:{cc:1,ac:6},called:1},
   {d:4,t:'11:00',name:'Corner Table Cafe',tel:20,via:'Email',items:{bc:24,sd:6},wholesale:1,called:1},
   {d:5,t:'13:30',name:'Diego Alvarez',tel:69,via:'Website',items:{lt:2},paid:1},
-  {d:1,t:'13:30',name:'Nadia Petrov',tel:17,via:'Order page',items:{cb:1,sd:1},note:'Sesame allergy, please',pending:1,today:1,at:'08:15'}
+  {d:1,t:'13:30',name:'Nadia Petrov',tel:17,via:'Order page',items:{cb:1,sd:1},allergy:'Sesame',pending:1,today:1,at:'08:15'}
 ];
 
 /* ---------- pure functions: dates are 'YYYY-MM-DD' in the device's local time zone ---------- */
@@ -394,7 +402,7 @@ function sampleOrders(){
       id:orderNo(i+1), name:s.name, phone:'41655501' + pad(s.tel), via:s.via, date, time:s.t, entered,
       message:(s.msg || '').replace('{day}', dayName(date).toLowerCase()),
       items:Object.entries(s.items).map(([id,qty]) => ({id, qty, name:PRODUCTS.find(p => p.id === id).name, price:PRODUCTS.find(p => p.id === id).price})),
-      note:s.note || '', paid:!!s.paid, custom:s.custom || null, wholesale:!!s.wholesale,
+      note:s.note || '', allergy:s.allergy || '', paid:!!s.paid, custom:s.custom || null, wholesale:!!s.wholesale,
       called:null, packed:null, picked:null, noshow:null,
       history:[event('Order entered from ' + s.via, entered, at)]
     };
@@ -416,14 +424,14 @@ function sampleOrders(){
   });
 }
 
-const blankDraft = () => ({message:'', via:'WhatsApp', phone:'', name:'', autoName:false, qty:{}, extras:[], extraName:'', extraPrice:'', date:'', time:'', note:'', paid:false, wholesale:false, errors:{}, sent:null});
+const blankDraft = () => ({message:'', via:'WhatsApp', phone:'', name:'', autoName:false, qty:{}, extras:[], extraName:'', extraPrice:'', date:'', time:'', note:'', allergy:'', paid:false, wholesale:false, errors:{}, sent:null});
 // known: what "Remember me" keeps, in memory only
 const shopperDraft = known => ({...blankDraft(), remember:true, name:known ? known.name : '', phone:known ? known.phone : ''});
 function freshState(){
   const orders = sampleOrders();
   return {
     orders, next:orders.length + 1, view:'today', draft:blankDraft(), dup:null, saved:null,
-    todayFilter:null, showPicked:false, showNoshow:false, moving:null,
+    todayFilter:null, showPicked:false, showNoshow:false, showDeclined:true, movedAt:-Infinity, moving:null,
     bakeDay:BAKE_DAYS[0], expanded:{}, done:{},
     shopper:shopperDraft(), trade:blankDraft(), known:null, tradeLast:TRADE.last,
     baker:null, picking:null, pinWrong:false, bakerDay:BAKE_DAYS[0], showLink:'',
@@ -441,6 +449,13 @@ const form = () => state.view === 'order' ? state.shopper : state.view === 'whol
 const live = () => state.orders.filter(o => !o.status);
 const waiting = () => state.orders.filter(o => o.status === 'new');
 const gone = o => o.picked || o.noshow;
+// someone who ordered on the page has confirmed it already
+const toCall = o => !o.called && !o.online;
+const cleanAllergy = text => /^(no|none|nope|nil|n\/?a|no allerg(y|ies)|-)?[.!]?$/i.test(text.trim()) ? '' : text.trim().slice(0,120);
+const allergyOf = o => [o.custom && o.custom.allergy !== 'None' ? o.custom.allergy : '', o.allergy].filter(Boolean).join('. ');
+const noteLines = o => (allergyOf(o) ? `<p class="note allergen">Allergy: ${esc(allergyOf(o))}</p>` : '') + (o.note ? `<p class="note">${esc(o.note)}</p>` : '');
+const sameDay = (phone, date, not) => state.orders.find(o => o.id !== not && o.phone === phone && o.date === date && !o.noshow && o.status !== 'declined');
+const payWords = o => o.wholesale ? 'pay the usual way' : 'pay at pickup';
 const isLate = o => !gone(o) && (o.date < TODAY || (o.date === TODAY && o.time < NOW));
 const byTime = (a,b) => (a.date + a.time).localeCompare(b.date + b.time);
 const ordersOn = d => live().filter(o => o.date === d && !o.noshow).sort(byTime);
@@ -466,7 +481,7 @@ function badges(o){
     (isLate(o) ? '<span class="badge late">Late</span>' : '') +
     (o.noshow ? '<span class="badge alert">No-show</span>' : '') +
     (o.picked ? '<span class="badge">Picked up</span>' : '') +
-    (!o.called && !gone(o) ? '<span class="badge alert">Not called yet</span>' : '') +
+    (toCall(o) && !gone(o) ? '<span class="badge alert">Not called yet</span>' : '') +
     (o.paid ? '<span class="badge">Paid</span>' : '<span class="badge alert">Not paid</span>') +
     (o.custom ? '<span class="badge">Custom cake</span>' : '') +
     (o.wholesale ? '<span class="badge">Wholesale</span>' : '') +
@@ -497,7 +512,7 @@ function ticket(o, todayView){
       <span class="what">${esc(itemWords(o))}</span>
     </button>
     ${badges(o)}
-    ${o.note ? `<p class="note">${esc(o.note)}</p>` : ''}
+    ${noteLines(o)}
     ${o.message ? `<p class="said">${esc(o.via)}: “${esc(o.message)}”</p>` : ''}
     <a class="tel" href="tel:${o.phone}">${showPhone(o.phone)}</a>
     ${todayView ? actions(o,'t') : ''}
@@ -505,20 +520,26 @@ function ticket(o, todayView){
 }
 
 const decideButtons = (o, where) => `<div class="decide"><button id="${where}-ok-${o.id}" class="primary" data-act="accept" data-id="${o.id}">Accept</button><button id="${where}-no-${o.id}" data-act="decline" data-id="${o.id}">Can't do it</button></div>`;
+function onlineCard(o){
+  const other = o.status === 'new' && sameDay(o.phone, o.date, o.id);
+  return `<article class="ticket">
+    <p class="who">${esc(o.name)}</p>${o.wholesale ? '<div class="badges"><span class="badge">Wholesale</span></div>' : ''}
+    <p>${esc(itemWords(o))}</p><p class="muted">${when(o)}</p><p><b>${money(orderTotal(o))}</b>, ${payWords(o)}</p>
+    ${noteLines(o)}
+    ${other ? `<div class="warn"><p style="margin:0">Is this a second order? Same number, same day, ${clock(other.time)}: ${esc(itemWords(other))}</p></div>` : ''}
+    <a class="tel" href="tel:${o.phone}">${showPhone(o.phone)}</a>
+    ${o.status === 'new' ? decideButtons(o,'n') : reopenButton(o,'n')}</article>`;
+}
+const reopenButton = (o, where) => `<p class="err" style="margin-bottom:8px">Turned down. Call to let them know.</p><button id="${where}-back-${o.id}" data-act="reopen" data-id="${o.id}">Put it back</button>`;
 function newOrders(){
   const list = waiting().reverse();
-  return list.length ? `<div style="margin-bottom:24px"><h2 style="margin-top:4px">New orders to accept (${list.length})</h2>` + list.map(o => `<article class="ticket">
-    <p class="who">${esc(o.name)}</p>${o.wholesale ? '<div class="badges"><span class="badge">Wholesale</span></div>' : ''}
-    <p>${esc(itemWords(o))}</p><p class="muted">${when(o)}</p><p><b>${money(orderTotal(o))}</b>, pay at pickup</p>
-    ${o.note ? `<p class="note">${esc(o.note)}</p>` : ''}
-    <a class="tel" href="tel:${o.phone}">${showPhone(o.phone)}</a>
-    ${decideButtons(o,'n')}</article>`).join('') + '</div>' : '';
+  return list.length ? `<div style="margin-bottom:24px"><h2 style="margin-top:4px">New orders to accept (${list.length})</h2>${list.map(onlineCard).join('')}</div>` : '';
 }
 
 /* ---------- views ---------- */
 const NEEDS = {
   late:{test:isLate, words:n => n + ' late'},
-  call:{test:o => !o.called, words:n => n + ' to call'},
+  call:{test:toCall, words:n => n + ' to call'},
   unpaid:{test:o => !o.paid, words:n => n + ' not paid'}
 };
 function viewToday(){
@@ -529,15 +550,18 @@ function viewToday(){
     return c ? `<button id="need-${k}" data-act="need" data-kind="${k}" aria-pressed="${state.todayFilter === k}">${n.words(c)}</button>` : '';
   }).join('');
   const shown = state.todayFilter ? active.filter(NEEDS[state.todayFilter].test) : active;
-  const group = (key,label,list) => list.length ? `<div class="group"><button id="g-${key}" data-act="group" data-kind="${key}" aria-expanded="${state[key]}"><span>${label} (${list.length})</span><span>${state[key] ? 'Hide' : 'Show'}</span></button>${state[key] ? list.map(o => ticket(o,true)).join('') : ''}</div>` : '';
-  return `${newOrders()}<h1>Pickups today</h1><p class="muted todaydate">${dayLong(TODAY)}</p>
-    <button id="copylink" data-act="copylink">Copy order link</button>
-    ${state.showLink ? `<label for="orderlink">Copy this link</label><input id="orderlink" readonly value="${esc(state.showLink)}">` : ''}
+  const group = (key,label,list,card = o => ticket(o,true)) => list.length ? `<div class="group"><button id="g-${key}" data-act="group" data-kind="${key}" aria-expanded="${state[key]}"><span>${label} (${list.length})</span><span>${state[key] ? 'Hide' : 'Show'}</span></button>${state[key] ? list.map(card).join('') : ''}</div>` : '';
+  return `${newOrders()}${group('showDeclined','Turned down',state.orders.filter(o => o.status === 'declined'),onlineCard)}
+    <h1>Pickups today</h1><p class="muted todaydate">${dayLong(TODAY)}</p>
     <p class="label">${need ? 'Needs attention. Tap to filter.' : 'Nothing needs attention.'}</p>
     <div class="attention">${need}${state.todayFilter ? '<button id="need-all" class="link" data-act="need">Show all</button>' : ''}</div>
     ${shown.map(o => ticket(o,true)).join('') || '<div class="empty"><h3>No pickups waiting</h3><p>Everything for today is dealt with.</p></div>'}
     ${group('showPicked','Picked up',all.filter(o => o.picked))}
-    ${group('showNoshow','No-show',all.filter(o => o.noshow))}`;
+    ${group('showNoshow','No-show',all.filter(o => o.noshow))}
+    <h2>Let customers order themselves</h2>
+    <p class="muted" style="margin-bottom:10px">Send them this link. It only opens the order page.</p>
+    <button id="copylink" data-act="copylink">Copy order link</button>
+    ${state.showLink ? `<label for="orderlink">Copy this link</label><input id="orderlink" readonly value="${esc(state.showLink)}">` : ''}`;
 }
 function ordersOnWithNoshow(d){ return live().filter(o => o.date === d).sort(byTime); }
 
@@ -559,7 +583,7 @@ function dateProblem(date){
 const FIRST_PICKUP = nextOpen(NOW <= CUTOFF ? TODAY : addDays(TODAY,1));
 const cutoffWords = () => 'Order by ' + clock(CUTOFF).replace(':00','') + ' for the next day.';
 function shopDateProblem(date){
-  if (date && date >= TODAY && date < FIRST_PICKUP) return cutoffWords() + ' The first day you can pick is ' + dayShort(FIRST_PICKUP) + '.';
+  if (/^\d{4}-\d\d-\d\d$/.test(date) && date < FIRST_PICKUP) return cutoffWords() + ' The first day you can pick is ' + dayShort(FIRST_PICKUP) + '.';
   return dateProblem(date);
 }
 const problemFor = date => roleOf(state.view) === 'shop' ? dateProblem(date) : shopDateProblem(date);
@@ -593,6 +617,8 @@ const dayButton = (id,label,date) => `<button type="button" id="${id}" data-act=
 const stepper = (id, p, step, sign, words) => `<button type="button" id="${id}" data-act="qty" data-item="${p.id}" data-step="${step}" aria-label="${words} ${esc(step === 6 || step === -6 ? p.many : p.one)}">${sign}</button>`;
 const tile = (name,sub,buttons) => `<div class="product"><div class="n"><b>${name}</b><span>${sub}</span></div>${buttons}</div>`;
 const productTile = p => tile(p.name, money(p.price), stepper('minus-' + p.id, p, -1, '−', 'One fewer') + `<output>${form().qty[p.id] || 0}</output>` + stepper('plus-' + p.id, p, 1, '+', 'One more'));
+// customers must never be told who owns a number
+const ownerOf = phone => state.view === 'new' ? customer(phoneKey(phone)) : null;
 function viewNew(){
   const f = state.draft;
   if (state.saved){
@@ -601,7 +627,7 @@ function viewNew(){
       <p><b>${esc(o.name)}</b>, ${showPhone(o.phone)}</p><p>${esc(itemWords(o))}</p><p class="sentence">Pickup: ${when(o)}</p><p>${paidWords(o)}</p>
       <div class="row" style="margin-top:16px"><button id="seebake" class="primary" data-act="seebake">See it on the bake list</button><button id="another" data-act="another">Take another order</button></div></div>`;
   }
-  const items = draftItems(), known = customer(phoneKey(f.phone));
+  const items = draftItems(), known = ownerOf(f.phone);
   return `<h1>New order</h1>
   <button id="example" class="link" data-act="example">Fill in an example</button>
   <div class="panelcard">
@@ -640,7 +666,9 @@ function viewNew(){
     <select ${inputAttrs('time')}>${timeOptions()}</select>${errorFor('time')}
     <div id="pickupmsg" aria-live="polite">${pickupMessage()}</div>
 
-    <label for="f-note">Kitchen note (allergy, writing, packing)</label>
+    <label for="f-allergy">Allergies (optional)</label>
+    <input type="text" autocomplete="off" maxlength="120" ${inputAttrs('allergy')} value="${esc(f.allergy)}">
+    <label for="f-note">Kitchen note (writing, packing)</label>
     <textarea maxlength="300" ${inputAttrs('note')}>${esc(f.note)}</textarea>
     <p class="label">Payment</p>
     <div class="row"><button id="f-paid" data-act="draftpaid" aria-pressed="${f.paid}">${f.paid ? '✓ Paid already' : 'Pay at pickup. Tap if paid already.'}</button>
@@ -655,19 +683,21 @@ function viewShopper(){
   const ws = state.view === 'wholesale', f = form();
   if (f.sent){
     const o = byId(f.sent);
-    return `<h1>Order sent</h1><div class="panelcard"><h2>${o.id}</h2>
-      <p><b>${esc(o.name)}</b></p><p>${esc(itemWords(o))}</p><p class="sentence">Pickup: ${when(o)}</p><p><b>${money(orderTotal(o))}</b>, pay at pickup</p>
-      <p style="margin-top:10px">The shop checks every order. It's confirmed once they accept it.</p>
-      <div class="row" style="margin-top:16px"><button id="arrive" class="primary" data-act="arrive">See it arrive at the shop</button><button id="again" data-act="again">Order again</button></div></div>`;
+    const [title, words] = o.status === 'new' ? ['Order sent', "The shop checks every order. It's confirmed once they accept it."]
+      : o.status ? ["The shop can't do this order", 'They will call you about it.'] : ['Order accepted', "It's confirmed. See you then."];
+    return `<h1>${title}</h1><div class="panelcard"><h2>${o.id}</h2>
+      <p><b>${esc(o.name)}</b></p><p>${esc(itemWords(o))}</p><p class="sentence">Pickup: ${when(o)}</p><p><b>${money(orderTotal(o))}</b>, ${payWords(o)}</p>
+      <p style="margin-top:10px">${words}</p>
+      <div class="row" style="margin-top:16px"><button id="arrive" class="primary" data-act="arrive">${o.status === 'new' ? 'See it arrive at the shop' : 'Go to the shop'}</button><button id="again" data-act="again">Order again</button></div></div>`;
   }
   const last = ws ? state.tradeLast : state.known && state.known.qty;
   const same = last ? `<button type="button" id="same" class="primary big-choice" data-act="same">Same as last time<small>${esc(itemWords({items:Object.entries(last).map(([id,qty]) => ({id,qty}))}))}</small></button>` : '';
   const bulkTile = p => `<div class="product bulk"><div class="n"><b>${p.name}</b><span>${money(p.price)}</span></div><div>` +
     stepper('minus6-' + p.id, p, -6, '−6', 'Six fewer') + stepper('minus-' + p.id, p, -1, '−', 'One fewer') +
-    `<input type="number" inputmode="numeric" min="0" max="999" id="qty-${p.id}" data-count="${p.id}" enterkeyhint="done" autocomplete="off" aria-label="How many ${p.many}" value="${f.qty[p.id] || 0}">` +
+    `<input type="number" inputmode="numeric" min="0" max="999" id="qty-${p.id}" data-count="${p.id}" enterkeyhint="done" autocomplete="off" aria-label="How many ${p.many}" placeholder="0" value="${f.qty[p.id] || ''}">` +
     stepper('plus-' + p.id, p, 1, '+', 'One more') + stepper('plus6-' + p.id, p, 6, '+6', 'Six more') + '</div></div>';
   const days = openDays(addDays(FIRST_PICKUP,-1), 8);
-  return `<h1>${ws ? 'Wholesale order' : 'Order for pickup'}</h1><p class="muted" style="margin-bottom:12px">${cutoffWords()}</p>
+  return `<h1>${ws ? 'Wholesale order' : 'Order for pickup'}</h1><p class="muted" style="margin-bottom:12px">${cutoffWords()} Pick up at the counter, 8 a.m. to 6 p.m. Closed ${WEEKDAYS[CLOSED]}s.</p>
   <form id="orderform" class="panelcard" novalidate>
     ${ws ? `<p class="label">Ordering as ${esc(TRADE.name)}</p><p class="small muted">Each wholesale customer gets their own private link, so there is nothing to sign in to.</p>${same}`
       : state.known ? `<h2>Welcome back, ${esc(state.known.name.split(/\s+/)[0])}</h2>${same}<button type="button" id="notyou" class="link" data-act="notyou">Not you?</button>` : ''}
@@ -675,7 +705,7 @@ function viewShopper(){
     <div class="products">${PRODUCTS.map(ws ? bulkTile : productTile).join('')}</div>
     <p class="total"><span>Total</span><span id="sum">${money(total(draftItems()))}</span></p>
 
-    <h2>Pickup</h2>
+    <h2 id="pickup" tabindex="-1">Pickup</h2>
     <div class="chips" role="group" aria-label="Pickup day">${days.map(d => dayButton('d-' + d, dayName(d).slice(0,3), d)).join('')}</div>
     <div id="daymsg" aria-live="polite">${dayMessage()}</div>
     <label for="f-date">Or a full date</label>
@@ -688,9 +718,11 @@ function viewShopper(){
     <input type="text" name="name" autocomplete="name" enterkeyhint="next" maxlength="80" ${inputAttrs('name')} value="${esc(f.name)}">${errorFor('name')}
     <label for="f-phone">Phone number</label>
     <input type="tel" name="tel" autocomplete="tel" enterkeyhint="next" maxlength="30" ${inputAttrs('phone')} value="${esc(f.phone)}">${errorFor('phone')}`}
-    <label for="f-note">Allergy or a message for the cake (optional)</label>
+    <label for="f-allergy">Any allergies? (optional)</label>
+    <input type="text" name="allergy" autocomplete="off" enterkeyhint="next" maxlength="120" ${inputAttrs('allergy')} value="${esc(f.allergy)}">
+    <label for="f-note">${ws ? 'Note for the shop' : 'Message for the cake, or anything else'} (optional)</label>
     <textarea name="note" autocomplete="off" maxlength="300" ${inputAttrs('note')}>${esc(f.note)}</textarea>
-    <p style="margin:16px 0 4px"><b>Pay at pickup.</b> <span class="muted">Nothing to pay now.</span></p>
+    <p style="margin:16px 0 4px"><b>${ws ? 'Pay the way you usually do.' : 'Pay at pickup.'}</b> <span class="muted">Nothing to pay now.</span></p>
     ${ws ? '' : `<label class="check"><input type="checkbox" id="f-remember" name="remember" data-field="remember" ${f.remember ? 'checked' : ''}>Remember me on this phone</label>
     <p class="small muted">In this demo it only lasts until you close the page.</p>`}
     <button id="send" class="primary savebtn">${sendWords()}</button>
@@ -699,22 +731,19 @@ function viewShopper(){
 const sendWords = () => 'Send order' + (draftItems().length ? ', ' + money(total(draftItems())) : '');
 function onlineOrder(f, wholesale){
   const name = wholesale ? TRADE.name : f.name.trim().slice(0,80);
-  return newOrder({name, phone:wholesale ? TRADE.phone : phoneKey(f.phone), via:'Order page', date:f.date, time:f.time, items:draftItems(), note:f.note.trim().slice(0,300),
+  return newOrder({name, phone:wholesale ? TRADE.phone : phoneKey(f.phone), via:'Order page', date:f.date, time:f.time, items:draftItems(), note:f.note.trim().slice(0,300), allergy:cleanAllergy(f.allergy),
     wholesale, online:true, status:'new', history:[event('Sent from the order page', TODAY, NOW, name)]});
 }
-function send(){
-  const ws = state.view === 'wholesale', f = form(), e = {};
-  // autofill doesn't always announce itself, so read the fields again
-  document.querySelectorAll('#orderform [data-field]').forEach(el => f[el.dataset.field] = el.type === 'checkbox' ? el.checked : el.value);
+function orderErrors(f, ws){
+  const e = {}, digits = phoneKey(f.phone);
   if (!draftItems().length) e.items = 'Add at least one item.';
   if (shopDateProblem(f.date)) e.date = shopDateProblem(f.date);
   if (!f.time || !timeSlots(f.date).includes(f.time)) e.time = 'Choose a pickup time.';
   if (!ws && !f.name.trim()) e.name = 'Add your name.';
-  const digits = phoneKey(f.phone);
   if (!ws && digits.length !== 10) e.phone = digits ? 'The phone number needs 10 digits.' : 'Add your phone number.';
-  f.errors = e;
-  const first = ['items','date','time','name','phone'].find(k => e[k]);
-  if (first){ render(); return showField(first); }
+  return e;
+}
+function fileOrder(f, ws){
   const o = onlineOrder(f, ws), qty = Object.fromEntries(o.items.map(i => [i.id, i.qty]));
   state.orders.push(o);
   if (ws){ state.tradeLast = qty; state.trade = {...blankDraft(), sent:o.id}; }
@@ -722,7 +751,18 @@ function send(){
     state.known = f.remember ? {name:o.name, phone:f.phone, qty} : null;
     state.shopper = {...shopperDraft(state.known), sent:o.id};
   }
+  return o;
+}
+function send(){
+  const ws = state.view === 'wholesale', f = form();
+  // autofill doesn't always announce itself, so read the fields again
+  document.querySelectorAll('#orderform [data-field]').forEach(el => f[el.dataset.field] = el.type === 'checkbox' ? el.checked : el.value);
+  f.errors = orderErrors(f, ws);
+  const first = ['items','date','time','name','phone'].find(k => f.errors[k]);
+  if (first){ render(); return showField(first); }
+  fileOrder(f, ws);
   state.undo = null;
+  state.movedAt = performance.now();
   render();
   scrollTo(0,0);
   $('#main').focus({preventScroll:true});
@@ -730,6 +770,12 @@ function send(){
 
 // a tick only holds while the number is the same: a new order un-ticks its line
 const doneMark = (key,qty) => state.done[key] && state.done[key].qty === qty ? state.done[key] : null;
+// work already done must not vanish when the number changes
+function leftWords(key, qty){
+  const d = state.done[key];
+  if (!d || d.qty === qty) return '';
+  return `${d.qty} done ${d.at}, ${d.by}. ` + (qty > d.qty ? `Make ${qty - d.qty} more.` : `Only ${qty} needed now.`);
+}
 function toggleTick(key, qty, by){
   if (doneMark(key,qty)) delete state.done[key];
   else state.done[key] = {qty, at:clock(NOW), by};
@@ -737,8 +783,14 @@ function toggleTick(key, qty, by){
 const dayChips = (day, act) => '<div class="chips" role="group" aria-label="Baking day">' + (BAKE_DAYS.includes(day) ? BAKE_DAYS : [...BAKE_DAYS, day].sort())
   .map(d => `<button id="bd-${d}" data-act="${act}" data-day="${d}" aria-pressed="${d === day}">${dayName(d).slice(0,3)}<small>${MONTHS[toDate(d).getMonth()].slice(0,3)} ${toDate(d).getDate()}</small></button>`).join('') + '</div>';
 const bakeCats = () => [...new Set(PRODUCTS.map(p => p.cat)), 'One-off items'];
-// shortcut: allergies in free-text notes are spotted by keyword; the working product needs its own allergy field
-const ALLERGY = /allerg|anaphyla|intoleran|co?eliac|\b(nuts?|peanuts?|gluten|dairy|sesame|eggs?)\b/i;
+// allergies come from their own field, never guessed from a note, and every note sits right under them
+function kitchenBoxes(orders){
+  const who = o => `${esc(o.name)}, ${clock(o.time)} · ${esc(itemWords(o))}`;
+  const rows = (list, words) => list.map(o => `<p><b>${esc(words(o))}</b><br>${who(o)}</p>`).join('');
+  const allergies = rows(orders.filter(allergyOf), allergyOf), notes = rows(orders.filter(o => o.note), o => o.note);
+  return (allergies ? '<div class="allergy"><h2>Allergies</h2>' + allergies + '</div>' : '') +
+    (notes ? '<h2>Kitchen notes</h2><div class="cake kitchen">' + notes + '</div>' : '');
+}
 
 // bakers see what to make: no prices, phone numbers, payments or ways into an order
 function viewBaker(){
@@ -754,28 +806,23 @@ function viewBaker(){
   const day = state.bakerDay, orders = ordersOn(day), sums = Object.values(bakeSums(orders));
   let all = 0, done = 0;
   const job = (key, qty, id, big, name) => {
-    const d = doneMark(day + '|' + key, qty);
+    const d = doneMark(day + '|' + key, qty), left = leftWords(day + '|' + key, qty);
     all++; if (d) done++;
-    return `<button class="job" id="${id}" data-act="tick" data-key="${esc(day + '|' + key)}" data-qty="${qty}" aria-pressed="${!!d}"><span class="big">${big}</span><span class="n">${name}</span><span class="mark">${d ? `✓ Done ${d.at}, ${esc(d.by)}` : 'Tap when done'}</span></button>`;
+    return `<button class="job" id="${id}" data-act="tick" data-key="${esc(day + '|' + key)}" data-qty="${qty}" aria-pressed="${!!d}"><span class="big">${big}</span><span class="n">${name}${left ? `<span class="left">${esc(left)}</span>` : ''}</span><span class="mark">${d ? `✓ Done ${d.at}, ${esc(d.by)}` : 'Tap when done'}</span></button>`;
   };
   const lines = bakeCats().map(cat => {
     const list = sums.filter(s => s.cat === cat);
     return list.length ? `<h2 class="cat">${cat}</h2>` + list.map(s => job(s.key, s.qty, 'job-' + s.key.replace(/\W/g,'_'), s.qty, esc(s.name))).join('') : '';
   }).join('');
-  const cakes = orders.filter(o => o.custom).map(o => job(o.id, 1, 'job-' + o.id, 1, `Cake for ${esc(o.name)}, ${clock(o.time)}`) +
+  const cakes = orders.filter(o => o.custom).map(o => '<div class="cakejob">' + job(o.id, 1, 'job-' + o.id, 1, `Cake for ${esc(o.name)}, ${clock(o.time)}`) +
     `<div class="cake"><p class="writing">“${esc(o.custom.writing)}”</p><dl><dt>Size</dt><dd>${esc(o.custom.size)}</dd><dt>Flavour</dt><dd>${esc(o.custom.flavour)}</dd><dt>Design</dt><dd>${esc(o.custom.design)}</dd>
-    <dt>Allergy</dt><dd ${o.custom.allergy !== 'None' ? 'style="color:var(--red)"' : ''}>${esc(o.custom.allergy)}</dd></dl></div>`).join('');
-  const who = o => `${esc(o.name)}, ${clock(o.time)} · ${esc(itemWords(o))}`;
-  const flagged = o => ALLERGY.test(o.note) || (o.custom && o.custom.allergy !== 'None');
-  const allergies = orders.filter(flagged).map(o => `<p><b>${esc([o.custom && o.custom.allergy !== 'None' ? o.custom.allergy : '', ALLERGY.test(o.note) ? o.note : ''].filter(Boolean).join('. '))}</b><br>${who(o)}</p>`).join('');
-  const notes = orders.filter(o => o.note && !ALLERGY.test(o.note)).map(o => `<p><b>${esc(o.note)}</b><br>${who(o)}</p>`).join('');
+    <dt>Allergy</dt><dd ${o.custom.allergy !== 'None' ? 'style="color:var(--red)"' : ''}>${esc(o.custom.allergy)}</dd></dl></div></div>`).join('');
   return `<div class="row" style="justify-content:space-between"><b>${state.baker}</b><button id="switch" class="link" data-act="switchbaker">Not ${state.baker}? Switch</button></div>
     <h1>Bake for ${dayShort(day)}</h1>${dayChips(day,'bakerday')}
     <p class="label" role="status">${all ? done + ' of ' + all + ' done' : ''}</p>
-    ${allergies ? '<div class="allergy"><h2>Allergies</h2>' + allergies + '</div>' : ''}
+    ${kitchenBoxes(orders)}
     ${lines || cakes ? lines : '<div class="empty"><h3>Nothing to bake yet</h3><p>No orders for this day.</p></div>'}
-    ${cakes ? '<h2>Custom cakes</h2>' + cakes : ''}
-    ${notes ? '<h2>Kitchen notes</h2><div class="cake kitchen">' + notes + '</div>' : ''}`;
+    ${cakes ? '<h2>Custom cakes</h2>' + cakes : ''}`;
 }
 
 function bakeSums(orders){
@@ -800,9 +847,9 @@ function viewBake(){
   const lines = bakeCats().map(cat => {
     const list = Object.values(sums).filter(s => s.cat === cat);
     return list.length ? `<h2 class="cat">${cat}</h2>` + list.map(s => {
-      const n = s.key.replace(/\W/g,'_'), open = !!state.expanded[s.key];
+      const n = s.key.replace(/\W/g,'_'), open = !!state.expanded[s.key], left = leftWords(day + '|' + s.key, s.qty);
       return `<div class="line ${isDone(s.key,s.qty) ? 'done' : ''}"><div>
-        <button class="sum" id="sum-${n}" data-act="expand" data-key="${esc(s.key)}" aria-expanded="${open}"><span class="big">${s.qty}</span><span>${esc(s.name)}<br><small class="muted">${open ? 'Hide' : 'Who is it for?'}</small></span></button>
+        <button class="sum" id="sum-${n}" data-act="expand" data-key="${esc(s.key)}" aria-expanded="${open}"><span class="big">${s.qty}</span><span>${esc(s.name)}<br><small class="muted">${open ? 'Hide' : 'Who is it for?'}</small>${left ? `<span class="left">${esc(left)}</span>` : ''}</span></button>
         ${tick(s.key, s.qty, 'tick-' + n, s.name)}</div>
         ${open ? '<ul>' + s.who.map((w,i) => `<li><button class="link" id="who-${n}-${i}" data-act="open" data-id="${w.o.id}">${w.qty} for ${esc(w.o.name)}, ${clock(w.o.time)}</button></li>`).join('') + '</ul>' : ''}
       </div>`;
@@ -813,20 +860,19 @@ function viewBake(){
     <div class="cakebody"><p class="writing">“${esc(o.custom.writing)}”</p><dl>
       <dt>Size</dt><dd>${esc(o.custom.size)}</dd><dt>Flavour</dt><dd>${esc(o.custom.flavour)}</dd><dt>Design</dt><dd>${esc(o.custom.design)}</dd>
       <dt>Allergy</dt><dd ${o.custom.allergy !== 'None' ? 'style="color:var(--red)"' : ''}>${esc(o.custom.allergy)}</dd><dt>Deposit</dt><dd>${money(o.custom.deposit)} paid</dd></dl></div></div>`).join('');
-  const notes = orders.filter(o => o.note);
   const added = ordersOn(TODAY).filter(o => o.entered === TODAY);
   return `<h1>Bake for ${dayShort(day)}</h1>
     ${dayChips(day,'bakeday')}
     <p class="label">${orders.length ? 'Added up from ' + count(orders.length,'order') + '. Nobody had to count.' : ''}</p>
+    ${kitchenBoxes(orders)}
     ${orders.length ? lines : '<div class="empty"><h3>Nothing to bake yet</h3><p>No orders for this day.</p></div>'}
     ${cakes ? '<h2>Custom cakes</h2>' + cakes : ''}
-    ${notes.length ? '<h2>Kitchen notes</h2><div class="cake kitchen">' + notes.map(o => `<p><b>${esc(o.name)}:</b> ${esc(o.note)}</p>`).join('') + '</div>' : ''}
     <h2 id="added">Added for today</h2>
-    ${added.length ? added.map(o => `<div class="cake"><p><b>${esc(itemWords(o))}</b></p><p>${esc(o.name)}, ${when(o)}</p>${o.note ? `<p class="note">${esc(o.note)}</p>` : ''}<button class="link" id="add-${o.id}" data-act="open" data-id="${o.id}">See the order</button></div>`).join('') : '<div class="empty">No same-day orders so far.</div>'}`;
+    ${added.length ? added.map(o => `<div class="cake"><p><b>${esc(itemWords(o))}</b></p><p>${esc(o.name)}, ${when(o)}</p>${noteLines(o)}<button class="link" id="add-${o.id}" data-act="open" data-id="${o.id}">See the order</button></div>`).join('') : '<div class="empty">No same-day orders so far.</div>'}`;
 }
 
 const FILTERS = {
-  call:['Not called', o => !o.called], unpaid:['Not paid', o => !o.paid],
+  call:['Not called', toCall], unpaid:['Not paid', o => !o.paid],
   custom:['Custom cakes', o => o.custom], wholesale:['Wholesale', o => o.wholesale]
 };
 function upcoming(){
@@ -859,7 +905,7 @@ function sheetHtml(o){
   const c = customer(o.phone) || {orders:0, noShows:0};
   const slip = state.slip ? `<div class="slip"><p class="big">${esc(o.name)}</p><p>${showPhone(o.phone)} · ${o.id}</p>
     <p class="big" style="margin-top:10px">${esc(itemWords(o))}</p><p style="margin-top:10px"><b>Pickup ${when(o)}</b></p><p><b>${paidWords(o)}</b></p>
-    ${o.note ? `<p>${esc(o.note)}</p>` : ''}<p style="margin-top:10px">${esc(SHOP)}</p></div>` : '';
+    ${allergyOf(o) ? `<p><b>ALLERGY: ${esc(allergyOf(o))}</b></p>` : ''}${o.note ? `<p>${esc(o.note)}</p>` : ''}<p style="margin-top:10px">${esc(SHOP)}</p></div>` : '';
   return `<div class="sheethead"><div><p class="muted">Order ${o.id}</p><h2 id="sheettitle" style="margin:0">${esc(o.name)}</h2></div><button id="close" data-act="close">Close</button></div>
     ${badges(o)}
     <p class="label">${o.online ? 'How it came in' : 'Original message'}</p>
@@ -870,11 +916,12 @@ function sheetHtml(o){
       <dt>Items</dt><dd>${esc(itemWords(o))}</dd>
       <dt>Pickup</dt><dd>${when(o)}</dd>
       <dt>Payment</dt><dd>${paidWords(o)}</dd>
+      ${allergyOf(o) ? `<dt>Allergy</dt><dd style="color:var(--red)">${esc(allergyOf(o))}</dd>` : ''}
       ${o.note ? `<dt>Kitchen</dt><dd>${esc(o.note)}</dd>` : ''}
-      ${o.custom ? `<dt>Cake</dt><dd>${esc(o.custom.size)}. ${esc(o.custom.flavour)}. ${esc(o.custom.design)}. Writing: “${esc(o.custom.writing)}”. Allergy: ${esc(o.custom.allergy)}.</dd>` : ''}
+      ${o.custom ? `<dt>Cake</dt><dd>${esc(o.custom.size)}. ${esc(o.custom.flavour)}. ${esc(o.custom.design)}. Writing: “${esc(o.custom.writing)}”.</dd>` : ''}
       <dt>Customer</dt><dd>${customerLine(c)}</dd>
     </dl>
-    ${o.status === 'new' ? decideButtons(o,'s') : o.status ? '<p class="err">Turned down. Call to let them know.</p>' : actions(o,'s')}
+    ${o.status === 'new' ? decideButtons(o,'s') : o.status ? reopenButton(o,'s') : actions(o,'s')}
     <div class="row" style="margin-top:10px">
       ${o.status ? '' : `<button id="s-paid-${o.id}" data-act="paid" data-id="${o.id}" aria-pressed="${o.paid}">${o.paid ? '✓ Paid' : 'Mark as paid'}</button>`}
       <button id="s-slip" data-act="slip" aria-expanded="${state.slip}">${state.slip ? 'Hide box slip' : 'Show box slip'}</button>
@@ -973,14 +1020,26 @@ function change(id, message, fn){
   toast(message);
 }
 const log = (o,what) => o.history.push(event(what));
+// false when the tap no longer applies
 function decide(o, ok){
+  if (o.status !== 'new') return false;
   o.status = ok ? '' : 'declined';
   log(o, ok ? 'Accepted' : 'Turned down');
+  return true;
 }
-// a tap that no longer applies, such as a second one, changes nothing
+// the next card or button slides under the finger, so the second half of a double tap must not count
+const justMoved = (now = performance.now()) => now - state.movedAt < 600;
 function answer(id, ok){
-  const o = byId(id);
-  if (o.status === 'new') change(id, o.name + (ok ? ': accepted' : ': turned down. Let them know.'), o => decide(o, ok));
+  const undo = snapshot(id), o = byId(id);
+  if (!decide(o, ok)) return;
+  state.undo = undo;
+  state.movedAt = performance.now();
+  render();
+  toast(o.name + (ok ? ': accepted' : ': turned down. Let them know.'));
+}
+function signIn(pin){
+  state.pinWrong = pin !== PIN;
+  if (!state.pinWrong){ state.baker = state.picking; state.picking = null; }
 }
 function newOrder(fields){
   return {id:orderNo(state.next++), entered:TODAY, message:'', paid:false, custom:null, called:null, packed:null, picked:null, noshow:null, ...fields};
@@ -1047,14 +1106,14 @@ function save(anyway){
     render();
     return showField(first);
   }
-  const twin = state.orders.find(o => o.phone === phone && o.date === f.date && !o.noshow && o.status !== 'declined');
+  const twin = sameDay(phone, f.date);
   if (twin && !anyway){
     state.dup = twin.id;
     render();
     $('#dupsee').focus();
     return;
   }
-  const o = newOrder({name:f.name.trim(), phone, via:f.via, date:f.date, time:f.time, message:f.message, items:draftItems(), note:f.note.trim(),
+  const o = newOrder({name:f.name.trim(), phone, via:f.via, date:f.date, time:f.time, message:f.message, items:draftItems(), note:f.note.trim(), allergy:cleanAllergy(f.allergy),
     paid:f.paid, wholesale:f.wholesale, history:[event('Order entered from ' + f.via)]});
   state.orders.push(o);
   state.saved = o.id; state.draft = blankDraft(); state.dup = null; state.undo = null;
@@ -1095,8 +1154,9 @@ const ACTS = {
   draftwholesale:() => { state.draft.wholesale = !state.draft.wholesale; render(); },
   accept:el => answer(el.dataset.id, true),
   decline:el => answer(el.dataset.id, false),
+  reopen:el => { const o = byId(el.dataset.id); change(o.id, o.name + ': waiting again', o => { o.status = 'new'; log(o,'Put back to waiting'); }); },
   copylink:copyLink,
-  same:() => { const f = form(); f.qty = {...(state.view === 'wholesale' ? state.tradeLast : state.known.qty)}; delete f.errors.items; render(); },
+  same:() => { const f = form(); f.qty = {...(state.view === 'wholesale' ? state.tradeLast : state.known.qty)}; delete f.errors.items; state.undo = null; render(); const h = $('#pickup'); h.focus({preventScroll:true}); h.scrollIntoView(); toast('Filled in. Now pick a day and a time.'); },
   notyou:() => { state.known = null; state.shopper = shopperDraft(); render(); $('#f-items').focus({preventScroll:true}); },
   again:() => { form().sent = null; render(); scrollTo(0,0); $('#main').focus({preventScroll:true}); },
   arrive:() => go('today'),
@@ -1149,6 +1209,7 @@ document.addEventListener('click', e => {
     return toast('This is a demo number, so no call is made.');
   }
   const el = e.target.closest('[data-act]');
+  if (justMoved()) return;
   if (el) return ACTS[el.dataset.act](el);
   const card = e.target.closest('[data-ticket]');
   if (card && !e.target.closest('a,button,.latebox,.acts')) openSheet(card.dataset.ticket, 't-' + card.dataset.ticket);
@@ -1178,8 +1239,8 @@ document.addEventListener('input', e => {
   const err = $('#err-' + k);
   if (err) err.textContent = '';
   if (k === 'name') f.autoName = false;
-  if (k === 'phone' && state.view === 'new'){      // customers must never be told who owns a number
-    const known = customer(phoneKey(f.phone));
+  if (k === 'phone' && $('#known')){
+    const known = ownerOf(f.phone);
     if (known && (!f.name || f.autoName)){ f.name = known.name; f.autoName = true; }
     else if (!known && f.autoName){ f.name = ''; f.autoName = false; }
     $('#f-name').value = f.name;
@@ -1194,13 +1255,14 @@ document.addEventListener('input', e => {
   if (k === 'date' || k === 'time') $('#pickupmsg').innerHTML = pickupMessage();
 });
 // show what was really counted
-document.addEventListener('change', e => { const item = e.target.dataset.count; if (item) e.target.value = form().qty[item]; });
+document.addEventListener('change', e => { const item = e.target.dataset.count; if (item) e.target.value = form().qty[item] || ''; });
+// typing replaces the number instead of adding digits to it
+document.addEventListener('click', e => { if (e.target.dataset.count) e.target.select(); });
 // nothing is ever submitted anywhere
 document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id !== 'pinform') return send();
-  state.pinWrong = $('#pin').value !== PIN;
-  if (!state.pinWrong){ state.baker = state.picking; state.picking = null; }
+  signIn($('#pin').value);
   render();
   if (state.pinWrong) $('#pin').focus();
   else { scrollTo(0,0); $('#main').focus({preventScroll:true}); }
@@ -1212,7 +1274,7 @@ document.addEventListener('keydown', e => {
   if (hint){
     e.preventDefault();
     if (hint === 'done') e.target.blur();
-    else $(e.target.id === 'f-name' ? '#f-phone' : '#f-note').focus();
+    else $({'f-name':'#f-phone', 'f-phone':'#f-allergy'}[e.target.id] || '#f-note').focus();
   }
 });
 $('#sheet').addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
@@ -1282,7 +1344,39 @@ console.assert(bakeSums([{items:[{id:'bc',name:'',qty:30}]},{items:[{id:'bc',nam
   state.view = 'wholesale';
   state.trade.qty = {...TRADE.last};
   const w = onlineOrder(state.trade, true);
+  console.assert(kitchenBoxes([{...w, allergy:'Milk', note:'No walnuts please'}]).match(/Milk|No walnuts please/g).length === 2 && !kitchenBoxes([{...w, allergy:'', note:'Easter eggs'}]).includes('Allergies'), 'allergies come from their field and every note shows');
   console.assert(w.wholesale && w.name === TRADE.name && w.phone === TRADE.phone && w.status === 'new', 'a wholesale order is marked wholesale');
+  state = real;
+}
+{
+  const real = state, day = BAKE_DAYS[0];
+  state = {...freshState(), view:'order'};
+  console.assert(['', 'none', 'No.', 'N/A', 'No allergies'].every(t => !cleanAllergy(t)) && cleanAllergy(' no walnuts ') === 'no walnuts', 'only a plain no counts as no allergy');
+  console.assert(Object.keys(orderErrors(state.shopper, false)).sort().join() === 'date,items,name,phone,time', 'an empty order is refused');
+  const fill = remember => Object.assign(state.shopper, {name:'Noor Haddad', phone:'416-555-0188', date:day, time:'10:00', qty:{ch:1}, allergy:'Sesame', remember});
+  console.assert(!Object.keys(orderErrors(fill(true), false)).length, 'a full order is accepted');
+  console.assert(orderErrors({...state.shopper, date:TODAY}, false).date && orderErrors({...state.shopper, phone:'416'}, false).phone, 'today and a short number are refused');
+  const o = fileOrder(state.shopper, false);
+  console.assert(state.known.name === 'Noor Haddad' && state.shopper.phone === '416-555-0188' && allergyOf(o) === 'Sesame', 'remembered when ticked');
+  fileOrder(fill(false), false);
+  console.assert(state.known === null && state.shopper.phone === '', 'forgotten when not ticked');
+  console.assert(sameDay(o.phone, day, o.id), 'a second order for the same day is noticed');
+  console.assert(decide(o, false) && !decide(o, false) && !decide(o, true) && o.status === 'declined' && o.history.length === 2, 'an order is answered once');
+  state.view = 'today';
+  console.assert(viewToday().includes('n-back-' + o.id), 'a turned down order stays on Today');
+  state.movedAt = 1000;
+  console.assert(justMoved(1200) && !justMoved(1700), 'the second half of a double tap is ignored');
+  state.view = 'order';
+  console.assert(!ownerOf('4165550114'), 'customers are not told who owns a number');
+  state.view = 'new';
+  console.assert(ownerOf('4165550114').name === 'Dev Patel', 'staff are');
+  state.done.x = {qty:40, at:'10:40 a.m.', by:'Jordan'};
+  console.assert(leftWords('x',70).includes('Make 30 more') && leftWords('x',30).includes('Only 30') && !leftWords('x',40), 'finished work stays visible');
+  state.picking = 'Sam';
+  signIn('9999');
+  console.assert(state.pinWrong && !state.baker, 'a wrong PIN is refused');
+  signIn(PIN);
+  console.assert(state.baker === 'Sam' && !state.pinWrong, 'the right PIN opens the list');
   state = real;
 }
 </script>
