@@ -44,6 +44,8 @@ h2{font-size:21px;margin:24px 0 10px}
 h3{font-size:18px}
 a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
+/* a quick second tap on a control is a tap, not a zoom. Pinching still zooms everywhere */
+a,button,input,select,textarea,label,nav,[data-ticket],.product,.chips,.acts,.decide,.toast{touch-action:manipulation}
 button,.btn{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 1px 3px rgba(23,33,59,.1);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;text-align:center;line-height:1.2}
 button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
 .primary{background:linear-gradient(180deg,var(--accent2),var(--accent)) border-box;border-color:transparent;color:var(--onaccent)}

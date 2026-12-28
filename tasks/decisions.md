@@ -12,3 +12,4 @@
 - **2026-12-27:** Orders from the order pages wait until the shop accepts them. Until then they count nowhere, so nobody bakes a mistake. A turned down order stays on Today with its phone number, and counts nowhere.
 - **2026-12-27:** Sign-in, "Remember me", private wholesale links and the baker PIN are only acted out here, in memory. The working product needs real checks on a server: who may see or change what, limits on PIN tries, and checking every order again, including the cut-off time.
 - **2026-12-27:** Allergies have their own field on every order form, and bakers see them in a red box with every kitchen note right under it. Guessing allergies from notes by keyword was tried and dropped: it missed real ones and made the box look complete.
+- **2026-12-27:** Controls use `touch-action:manipulation`, so double tapping them doesn't zoom on iPhones. Zoom isn't switched off in the viewport tag, because people who need larger text rely on pinching.
