@@ -559,7 +559,7 @@ function viewToday(){
     ${group('showPicked','Picked up',all.filter(o => o.picked))}
     ${group('showNoshow','No-show',all.filter(o => o.noshow))}
     <h2>Let customers order themselves</h2>
-    <p class="muted" style="margin-bottom:10px">Send them this link. It only opens the order page.</p>
+    <p class="muted" style="margin-bottom:10px">Send them this link. It opens your order page.</p>
     <button id="copylink" data-act="copylink">Copy order link</button>
     ${state.showLink ? `<label for="orderlink">Copy this link</label><input id="orderlink" readonly value="${esc(state.showLink)}">` : ''}`;
 }
@@ -777,8 +777,10 @@ function leftWords(key, qty){
   return `${d.qty} done ${d.at}, ${d.by}. ` + (qty > d.qty ? `Make ${qty - d.qty} more.` : `Only ${qty} needed now.`);
 }
 function toggleTick(key, qty, by){
-  if (doneMark(key,qty)) delete state.done[key];
-  else state.done[key] = {qty, at:clock(NOW), by};
+  const d = state.done[key];
+  if (!doneMark(key,qty)) state.done[key] = {qty, at:clock(NOW), by, was:d};
+  else if (d.was) state.done[key] = d.was;      // unticking brings back the earlier, smaller batch
+  else delete state.done[key];
 }
 const dayChips = (day, act) => '<div class="chips" role="group" aria-label="Baking day">' + (BAKE_DAYS.includes(day) ? BAKE_DAYS : [...BAKE_DAYS, day].sort())
   .map(d => `<button id="bd-${d}" data-act="${act}" data-day="${d}" aria-pressed="${d === day}">${dayName(d).slice(0,3)}<small>${MONTHS[toDate(d).getMonth()].slice(0,3)} ${toDate(d).getDate()}</small></button>`).join('') + '</div>';
@@ -1037,6 +1039,10 @@ function answer(id, ok){
   render();
   toast(o.name + (ok ? ': accepted' : ': turned down. Let them know.'));
 }
+// the card is gone, so keep the keyboard in the list of new orders
+function nextToAnswer(el){
+  if (el.id.startsWith('n-')) ($('#main .decide .primary') || $('#g-showDeclined') || $('#main')).focus({preventScroll:true});
+}
 function signIn(pin){
   state.pinWrong = pin !== PIN;
   if (!state.pinWrong){ state.baker = state.picking; state.picking = null; }
@@ -1152,9 +1158,9 @@ const ACTS = {
   },
   day:el => { const f = form(); f.date = el.dataset.day; state.dup = null; delete f.errors.date; render(); },
   draftwholesale:() => { state.draft.wholesale = !state.draft.wholesale; render(); },
-  accept:el => answer(el.dataset.id, true),
-  decline:el => answer(el.dataset.id, false),
-  reopen:el => { const o = byId(el.dataset.id); change(o.id, o.name + ': waiting again', o => { o.status = 'new'; log(o,'Put back to waiting'); }); },
+  accept:el => { answer(el.dataset.id, true); nextToAnswer(el); },
+  decline:el => { answer(el.dataset.id, false); nextToAnswer(el); },
+  reopen:el => { const o = byId(el.dataset.id); change(o.id, o.name + ': waiting again', o => { o.status = 'new'; log(o,'Put back to waiting'); }); nextToAnswer(el); },
   copylink:copyLink,
   same:() => { const f = form(); f.qty = {...(state.view === 'wholesale' ? state.tradeLast : state.known.qty)}; delete f.errors.items; state.undo = null; render(); const h = $('#pickup'); h.focus({preventScroll:true}); h.scrollIntoView(); toast('Filled in. Now pick a day and a time.'); },
   notyou:() => { state.known = null; state.shopper = shopperDraft(); render(); $('#f-items').focus({preventScroll:true}); },
@@ -1372,11 +1378,14 @@ console.assert(bakeSums([{items:[{id:'bc',name:'',qty:30}]},{items:[{id:'bc',nam
   console.assert(ownerOf('4165550114').name === 'Dev Patel', 'staff are');
   state.done.x = {qty:40, at:'10:40 a.m.', by:'Jordan'};
   console.assert(leftWords('x',70).includes('Make 30 more') && leftWords('x',30).includes('Only 30') && !leftWords('x',40), 'finished work stays visible');
+  toggleTick('x', 70, 'Sam'); toggleTick('x', 70, 'Sam');
+  console.assert(leftWords('x',70).includes('40 done'), 'ticking and unticking keeps the earlier work');
   state.picking = 'Sam';
   signIn('9999');
   console.assert(state.pinWrong && !state.baker, 'a wrong PIN is refused');
   signIn(PIN);
   console.assert(state.baker === 'Sam' && !state.pinWrong, 'the right PIN opens the list');
+  console.assert(viewBaker().includes('Tree nuts and peanuts</b>') && viewBake().includes('Tree nuts and peanuts</b>'), 'both bake lists show the allergy box');
   state = real;
 }
 </script>
