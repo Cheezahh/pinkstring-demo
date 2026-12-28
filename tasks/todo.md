@@ -1,7 +1,8 @@
 # Tasks — Pinkstring demo
 
 ## In progress
-- [ ] Try the page on a real phone, including Safari
+- [ ] Review and merge the customer, wholesale and baker pages (`feature/customer-and-baker`)
+- [ ] Try the page on a real phone, including Safari and autofill
 
 ## Blocked
 

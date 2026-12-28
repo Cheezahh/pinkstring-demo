@@ -139,7 +139,7 @@ nav a{position:relative}
 .line>div{display:flex;align-items:stretch}
 .line .sum{flex:1;border:0;background:none;box-shadow:none;justify-content:flex-start;gap:12px;text-align:left;padding:10px 14px;min-height:64px;min-width:0}
 .line .sum span:last-child{min-width:0;overflow-wrap:anywhere}
-.line .big{font-size:40px;min-width:56px}
+.line .big{font-size:40px;min-width:56px;flex:none}
 .line .tick{border:0;border-left:1.5px dashed var(--line);border-radius:0;background:none;box-shadow:none;flex:0 0 122px;flex-direction:column;gap:2px;font-size:13px}
 .line .tick[aria-pressed="true"]{background:var(--accent);color:var(--onaccent)}
 /* inside the row, which clips its corners */
@@ -147,7 +147,7 @@ nav a{position:relative}
 .line .tick[aria-pressed="true"]:focus-visible{outline-color:var(--onaccent)}
 .line.done .sum{text-decoration:line-through;color:var(--muted)}
 .line ul{list-style:none;padding:0 14px 8px}
-.line li button{width:100%}
+.line li button{width:100%;overflow-wrap:anywhere}
 .cake{background:var(--card);border-radius:18px;padding:16px;margin-bottom:10px;box-shadow:var(--shadow)}
 .kitchen{background:var(--butter);color:#2a2413}
 .writing{font-weight:700;font-size:24px;line-height:1.25;margin:8px 0}
@@ -193,8 +193,8 @@ dialog .toast{position:sticky;bottom:10px;margin:0 12px 10px}
 .big-choice{width:100%;flex-direction:column;gap:2px;min-height:60px;margin-top:10px}
 .big-choice small{font-weight:500}
 .job{width:100%;justify-content:flex-start;gap:12px;text-align:left;min-height:76px;border-radius:16px;margin-bottom:8px}
-.job .big{font-size:40px;min-width:52px}
-.job .n{flex:1;min-width:0;font-size:18px}
+.job .big{font-size:40px;min-width:52px;flex:none}
+.job .n{flex:1;min-width:0;font-size:18px;overflow-wrap:anywhere}
 .job .mark{flex:0 0 84px;font-size:13px;text-align:right}
 .allergy{border:2px solid var(--red);border-radius:14px;padding:12px 14px;margin-top:12px;background:var(--card)}
 .allergy h2{margin:0;color:var(--red)}
@@ -202,6 +202,17 @@ dialog .toast{position:sticky;bottom:10px;margin:0 12px 10px}
 .allergy b{color:var(--red)}
 @media (max-width:479.98px){
   .line .tick{flex-basis:88px}
+  .as span{flex-basis:100%;margin:0}
+}
+/* four-digit totals on the narrowest phones: make room so names don't break mid-word */
+@media (max-width:359.98px){
+  .demo{padding-left:8px;padding-right:8px}
+  .as a{padding:0 6px;font-size:13px}
+  .line .sum{gap:8px;padding:10px 8px}
+  .line .tick{flex-basis:72px}
+  .line .big,.job .big{font-size:32px}
+  .job{flex-wrap:wrap;row-gap:2px}
+  .job .mark{flex-basis:100%}
 }
 @media (min-width:900px){
   nav{top:0;right:auto;width:200px;display:flex;flex-direction:column;justify-content:flex-start;gap:4px;border:0;background:none;border-right:1px solid var(--line);padding:100px 12px 12px}
@@ -496,12 +507,12 @@ function ticket(o, todayView){
 const decideButtons = (o, where) => `<div class="decide"><button id="${where}-ok-${o.id}" class="primary" data-act="accept" data-id="${o.id}">Accept</button><button id="${where}-no-${o.id}" data-act="decline" data-id="${o.id}">Can't do it</button></div>`;
 function newOrders(){
   const list = waiting().reverse();
-  return list.length ? `<h2 style="margin-top:4px">New orders to accept (${list.length})</h2>` + list.map(o => `<article class="ticket">
+  return list.length ? `<div style="margin-bottom:24px"><h2 style="margin-top:4px">New orders to accept (${list.length})</h2>` + list.map(o => `<article class="ticket">
     <p class="who">${esc(o.name)}</p>${o.wholesale ? '<div class="badges"><span class="badge">Wholesale</span></div>' : ''}
     <p>${esc(itemWords(o))}</p><p class="muted">${when(o)}</p><p><b>${money(orderTotal(o))}</b>, pay at pickup</p>
     ${o.note ? `<p class="note">${esc(o.note)}</p>` : ''}
     <a class="tel" href="tel:${o.phone}">${showPhone(o.phone)}</a>
-    ${decideButtons(o,'n')}</article>`).join('') : '';
+    ${decideButtons(o,'n')}</article>`).join('') + '</div>' : '';
 }
 
 /* ---------- views ---------- */
@@ -656,7 +667,7 @@ function viewShopper(){
     `<input type="number" inputmode="numeric" min="0" max="999" id="qty-${p.id}" data-count="${p.id}" enterkeyhint="done" autocomplete="off" aria-label="How many ${p.many}" value="${f.qty[p.id] || 0}">` +
     stepper('plus-' + p.id, p, 1, '+', 'One more') + stepper('plus6-' + p.id, p, 6, '+6', 'Six more') + '</div></div>';
   const days = openDays(addDays(FIRST_PICKUP,-1), 8);
-  return `<h1>${ws ? 'Wholesale order' : 'Order for pickup'}</h1><p class="muted">${cutoffWords()}</p>
+  return `<h1>${ws ? 'Wholesale order' : 'Order for pickup'}</h1><p class="muted" style="margin-bottom:12px">${cutoffWords()}</p>
   <form id="orderform" class="panelcard" novalidate>
     ${ws ? `<p class="label">Ordering as ${esc(TRADE.name)}</p><p class="small muted">Each wholesale customer gets their own private link, so there is nothing to sign in to.</p>${same}`
       : state.known ? `<h2>Welcome back, ${esc(state.known.name.split(/\s+/)[0])}</h2>${same}<button type="button" id="notyou" class="link" data-act="notyou">Not you?</button>` : ''}
@@ -679,7 +690,7 @@ function viewShopper(){
     <input type="tel" name="tel" autocomplete="tel" enterkeyhint="next" maxlength="30" ${inputAttrs('phone')} value="${esc(f.phone)}">${errorFor('phone')}`}
     <label for="f-note">Allergy or a message for the cake (optional)</label>
     <textarea name="note" autocomplete="off" maxlength="300" ${inputAttrs('note')}>${esc(f.note)}</textarea>
-    <p class="label">Pay at pickup</p>
+    <p style="margin:16px 0 4px"><b>Pay at pickup.</b> <span class="muted">Nothing to pay now.</span></p>
     ${ws ? '' : `<label class="check"><input type="checkbox" id="f-remember" name="remember" data-field="remember" ${f.remember ? 'checked' : ''}>Remember me on this phone</label>
     <p class="small muted">In this demo it only lasts until you close the page.</p>`}
     <button id="send" class="primary savebtn">${sendWords()}</button>
@@ -764,7 +775,7 @@ function viewBaker(){
     ${allergies ? '<div class="allergy"><h2>Allergies</h2>' + allergies + '</div>' : ''}
     ${lines || cakes ? lines : '<div class="empty"><h3>Nothing to bake yet</h3><p>No orders for this day.</p></div>'}
     ${cakes ? '<h2>Custom cakes</h2>' + cakes : ''}
-    ${notes ? '<h2>Kitchen notes</h2><div class="cake">' + notes + '</div>' : ''}`;
+    ${notes ? '<h2>Kitchen notes</h2><div class="cake kitchen">' + notes + '</div>' : ''}`;
 }
 
 function bakeSums(orders){
