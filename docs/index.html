@@ -44,6 +44,9 @@ h2{font-size:21px;margin:24px 0 10px}
 h3{font-size:18px}
 a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
+/* a quick second tap on a control is a tap, not a zoom. Pinching still zooms everywhere */
+a,button,input,select,textarea,label,nav,[data-ticket],.product,.chips,.acts,.decide,.toast,.row,.attention,.as,.oneoff{touch-action:manipulation}
+:root.tapped{touch-action:manipulation}
 button,.btn{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 1px 3px rgba(23,33,59,.1);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;text-align:center;line-height:1.2}
 button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
 .primary{background:linear-gradient(180deg,var(--accent2),var(--accent)) border-box;border-color:transparent;color:var(--onaccent)}
@@ -1208,6 +1211,14 @@ function route(){
   scrollTo(0,0);
 }
 
+// a press often redraws the page, so a second tap lands on plain content: hold off double-tap zoom briefly, everywhere
+let tapTimer;
+document.addEventListener('click', e => {
+  if (!e.target.closest('a,button,input,select,textarea,label,[data-ticket]') && e.target.id !== 'sheet') return;
+  document.documentElement.classList.add('tapped');
+  clearTimeout(tapTimer);
+  tapTimer = setTimeout(() => document.documentElement.classList.remove('tapped'), 500);
+}, true);
 document.addEventListener('click', e => {
   if (e.target.closest('a[href^="tel:"]')){      // made-up numbers must never dial
     e.preventDefault();
@@ -1387,6 +1398,13 @@ console.assert(bakeSums([{items:[{id:'bc',name:'',qty:30}]},{items:[{id:'bc',nam
   console.assert(state.baker === 'Sam' && !state.pinWrong, 'the right PIN opens the list');
   console.assert(viewBaker().includes('Tree nuts and peanuts</b>') && viewBake().includes('Tree nuts and peanuts</b>'), 'both bake lists show the allergy box');
   state = real;
+}
+{
+  const root = document.documentElement, button = document.createElement('button');
+  const holdsZoom = el => { root.classList.remove('tapped'); el.click(); return getComputedStyle(root).touchAction === 'manipulation'; };
+  document.body.append(button);
+  console.assert(holdsZoom(button) && holdsZoom($('#sheet')) && !holdsZoom($('#foot')), 'a press holds off double-tap zoom, plain text does not');
+  button.remove();
 }
 </script>
 </body>
