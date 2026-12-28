@@ -137,14 +137,19 @@ nav a{position:relative}
 .line>.cakebody{display:block;padding:0 14px 12px}
 .line{background:var(--card);border-radius:16px;margin-bottom:8px;overflow:hidden;box-shadow:var(--shadow)}
 .line>div{display:flex;align-items:stretch}
-.line .sum{flex:1;border:0;background:none;box-shadow:none;justify-content:flex-start;gap:12px;text-align:left;padding:10px 14px;min-height:64px}
+.line .sum{flex:1;border:0;background:none;box-shadow:none;justify-content:flex-start;gap:12px;text-align:left;padding:10px 14px;min-height:64px;min-width:0}
+.line .sum span:last-child{min-width:0;overflow-wrap:anywhere}
 .line .big{font-size:40px;min-width:56px}
 .line .tick{border:0;border-left:1.5px dashed var(--line);border-radius:0;background:none;box-shadow:none;flex:0 0 122px;flex-direction:column;gap:2px;font-size:13px}
 .line .tick[aria-pressed="true"]{background:var(--accent);color:var(--onaccent)}
+/* inside the row, which clips its corners */
+.line :is(.sum,.tick):focus-visible{outline-offset:-5px}
+.line .tick[aria-pressed="true"]:focus-visible{outline-color:var(--onaccent)}
 .line.done .sum{text-decoration:line-through;color:var(--muted)}
 .line ul{list-style:none;padding:0 14px 8px}
 .line li button{width:100%}
 .cake{background:var(--card);border-radius:18px;padding:16px;margin-bottom:10px;box-shadow:var(--shadow)}
+.kitchen{background:var(--butter);color:#2a2413}
 .writing{font-weight:700;font-size:24px;line-height:1.25;margin:8px 0}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline;margin:8px 0}
 dt{color:var(--muted)}
@@ -172,6 +177,7 @@ ol.history li{padding:6px 0;border-bottom:1px solid var(--line)}
 .toast{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:9;max-width:520px;margin:0 auto;display:none;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:var(--card);border-radius:14px;padding:8px 8px 8px 16px;font-weight:600}
 .toast.on{display:flex}
 .toast button{background:var(--card);color:var(--ink);border-color:var(--card)}
+.toast :focus-visible{outline-color:var(--card)}
 dialog .toast{position:sticky;bottom:10px;margin:0 12px 10px}
 
 .decide{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
@@ -803,7 +809,7 @@ function viewBake(){
     <p class="label">${orders.length ? 'Added up from ' + count(orders.length,'order') + '. Nobody had to count.' : ''}</p>
     ${orders.length ? lines : '<div class="empty"><h3>Nothing to bake yet</h3><p>No orders for this day.</p></div>'}
     ${cakes ? '<h2>Custom cakes</h2>' + cakes : ''}
-    ${notes.length ? '<h2>Kitchen notes</h2><div class="cake">' + notes.map(o => `<p><b>${esc(o.name)}:</b> ${esc(o.note)}</p>`).join('') + '</div>' : ''}
+    ${notes.length ? '<h2>Kitchen notes</h2><div class="cake kitchen">' + notes.map(o => `<p><b>${esc(o.name)}:</b> ${esc(o.note)}</p>`).join('') + '</div>' : ''}
     <h2 id="added">Added for today</h2>
     ${added.length ? added.map(o => `<div class="cake"><p><b>${esc(itemWords(o))}</b></p><p>${esc(o.name)}, ${when(o)}</p>${o.note ? `<p class="note">${esc(o.note)}</p>` : ''}<button class="link" id="add-${o.id}" data-act="open" data-id="${o.id}">See the order</button></div>`).join('') : '<div class="empty">No same-day orders so far.</div>'}`;
 }
