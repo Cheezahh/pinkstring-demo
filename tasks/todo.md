@@ -1,7 +1,6 @@
 # Tasks — Pinkstring demo
 
 ## In progress
-- [ ] Review and merge the new look (`feature/blueberry-look`)
 - [ ] Try the page on a real phone, including Safari
 
 ## Blocked
