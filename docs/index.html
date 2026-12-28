@@ -1399,6 +1399,13 @@ console.assert(bakeSums([{items:[{id:'bc',name:'',qty:30}]},{items:[{id:'bc',nam
   console.assert(viewBaker().includes('Tree nuts and peanuts</b>') && viewBake().includes('Tree nuts and peanuts</b>'), 'both bake lists show the allergy box');
   state = real;
 }
+{
+  const root = document.documentElement, button = document.createElement('button');
+  const holdsZoom = el => { root.classList.remove('tapped'); el.click(); return getComputedStyle(root).touchAction === 'manipulation'; };
+  document.body.append(button);
+  console.assert(holdsZoom(button) && holdsZoom($('#sheet')) && !holdsZoom($('#foot')), 'a press holds off double-tap zoom, plain text does not');
+  button.remove();
+}
 </script>
 </body>
 </html>
