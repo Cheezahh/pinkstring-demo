@@ -24,7 +24,7 @@
 ## Do NOT
 - Put anything private here. This repo is public: no real shops, customers, prices, sales plans or contact details.
 - Save or send what a visitor types
-- Suggest the demo reads messages by itself. Staff type the order in.
+- Suggest the demo reads messages by itself. Staff type the order in, or the customer sends it from the order page.
 - Install packages without documenting in tasks/decisions.md
 
 ## Lessons
